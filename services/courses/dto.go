@@ -424,3 +424,24 @@ type CourseFactrakResponse struct {
 	CurrentReviews    int    `json:"currentReviews"`    // reviews of this term's instructors
 	CurrentRecommends int    `json:"currentRecommends"` // Course Scheduler's score is currentRecommends/currentReviews
 }
+
+// 1YYT, e.g. 1271 is catalog year 2027
+func catalogYearOfStrm(strm int) (int, bool) {
+	if strm < 1000 || strm > 1999 {
+		return 0, false
+	}
+	return 2000 + (strm/10)%100, true
+}
+
+func termNameOfStrm(strm int) string {
+	switch strm % 10 {
+	case 1:
+		return "Fall"
+	case 2:
+		return "Winter"
+	case 3:
+		return "Spring"
+	default:
+		return ""
+	}
+}
