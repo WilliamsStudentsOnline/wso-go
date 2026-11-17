@@ -362,6 +362,23 @@ definitions:
       offer:
         type: boolean
     type: object
+  courses.AddMyCourseRequest:
+    properties:
+      classNbrs:
+        description: optional
+        items:
+          type: integer
+        type: array
+      crseID:
+        type: string
+      hidden:
+        type: boolean
+      strm:
+        description: omit for bookmark
+        type: integer
+    required:
+    - crseID
+    type: object
   courses.AreaResponse:
     properties:
       abbreviation:
@@ -641,6 +658,40 @@ definitions:
       strm:
         type: integer
     type: object
+  courses.DistributionsResponse:
+    properties:
+      earned:
+        $ref: '#/definitions/courses.PlanDistributions'
+      needed:
+        $ref: '#/definitions/courses.PlanDistributions'
+      withPlanned:
+        $ref: '#/definitions/courses.PlanDistributions'
+    type: object
+  courses.ImportTranscriptRequest:
+    properties:
+      courses:
+        items:
+          $ref: '#/definitions/courses.TranscriptCourseRef'
+        maxItems: 200
+        minItems: 1
+        type: array
+    required:
+    - courses
+    type: object
+  courses.ImportTranscriptResponse:
+    properties:
+      added:
+        type: integer
+      kept:
+        type: integer
+      removed:
+        type: integer
+      reviewed:
+        description: kept for their reviews
+        type: integer
+      through:
+        type: integer
+    type: object
   courses.InstructorResponse:
     properties:
       name:
@@ -648,6 +699,16 @@ definitions:
       userID:
         description: if matched
         type: integer
+    type: object
+  courses.LinkMyReviewRequest:
+    properties:
+      classNbr:
+        type: integer
+      strm:
+        type: integer
+    required:
+    - classNbr
+    - strm
     type: object
   courses.ListingResponse:
     properties:
@@ -670,6 +731,107 @@ definitions:
         type: string
       start:
         type: string
+    type: object
+  courses.MyCourseResponse:
+    properties:
+      components:
+        description: e.g. LEC, LAB
+        items:
+          type: string
+        type: array
+      crseID:
+        type: string
+      div1:
+        description: bookmarked courses use the newest term
+        type: boolean
+      div2:
+        type: boolean
+      div3:
+        type: boolean
+      dpe:
+        type: boolean
+      hasReview:
+        description: blocks removal
+        type: boolean
+      hidden:
+        description: excluded from timetable and distributions
+        type: boolean
+      id:
+        type: integer
+      listings:
+        items:
+          $ref: '#/definitions/courses.ListingResponse'
+        type: array
+      missingComponents:
+        items:
+          type: string
+        type: array
+      qfr:
+        type: boolean
+      sections:
+        description: chosen sections
+        items:
+          $ref: '#/definitions/courses.SectionResponse'
+        type: array
+      term:
+        allOf:
+        - $ref: '#/definitions/courses.CourseTermRef'
+        description: empty if bookmark
+      title:
+        type: string
+      wac:
+        type: boolean
+    type: object
+  courses.MyReviewResponse:
+    properties:
+      comment:
+        type: string
+      course:
+        description: Factrak course, e.g. "CSCI 136"
+        type: string
+      courseLinkVerificationSource:
+        type: string
+      createdTime:
+        type: string
+      crseID:
+        description: linked or best-guess catalog course
+        type: string
+      id:
+        type: integer
+      linked:
+        allOf:
+        - $ref: '#/definitions/courses.ReviewSectionRef'
+        description: linked section
+      professor:
+        type: string
+      professorID:
+        type: integer
+      semester:
+        type: string
+      suggestions:
+        description: candidate sections if unlinked
+        items:
+          $ref: '#/definitions/courses.ReviewSectionRef'
+        type: array
+      wouldRecommendCourse:
+        type: boolean
+      wouldTakeAnother:
+        type: boolean
+    type: object
+  courses.PlanDistributions:
+    properties:
+      div1:
+        type: integer
+      div2:
+        type: integer
+      div3:
+        type: integer
+      dpe:
+        type: integer
+      qfr:
+        type: integer
+      ws:
+        type: integer
     type: object
   courses.ProfessorCourseResponse:
     properties:
@@ -801,6 +963,30 @@ definitions:
       instructor:
         $ref: '#/definitions/courses.InstructorResponse'
     type: object
+  courses.ReviewSectionRef:
+    properties:
+      classNbr:
+        type: integer
+      code:
+        description: e.g. "MATH 373"
+        type: string
+      component:
+        type: string
+      crseID:
+        type: string
+      meetings:
+        items:
+          $ref: '#/definitions/courses.MeetingResponse'
+        type: array
+      section:
+        type: string
+      strm:
+        type: integer
+      termLabel:
+        type: string
+      title:
+        type: string
+    type: object
   courses.SectionResponse:
     properties:
       classNbr:
@@ -921,6 +1107,70 @@ definitions:
         description: spring year (e.g. fall 2026 = 2027)
         type: integer
     type: object
+  courses.TranscriptCourseRef:
+    properties:
+      crseID:
+        type: string
+      strm:
+        type: integer
+    required:
+    - crseID
+    - strm
+    type: object
+  courses.TranscriptPreviewResponse:
+    properties:
+      format:
+        description: wmsr102a (progress report) or wmsr102b (transcript)
+        type: string
+      remove:
+        description: courses that would be removed
+        items:
+          $ref: '#/definitions/courses.MyCourseResponse'
+        type: array
+      reviewed:
+        items:
+          $ref: '#/definitions/courses.MyCourseResponse'
+        type: array
+      rows:
+        items:
+          $ref: '#/definitions/courses.TranscriptRow'
+        type: array
+      through:
+        description: last term on the transcript
+        type: integer
+    type: object
+  courses.TranscriptRow:
+    properties:
+      catalogTitle:
+        type: string
+      code:
+        description: as printed, e.g. "CSCI 136"
+        type: string
+      crseID:
+        description: empty if unmatched
+        type: string
+      status:
+        description: add, keep or unmatched
+        type: string
+      strm:
+        type: integer
+      termLabel:
+        description: e.g. "Fall 2026"
+        type: string
+      title:
+        description: as printed
+        type: string
+    type: object
+  courses.UpdateMyCourseRequest:
+    properties:
+      classNbrs:
+        description: replaces chosen sections
+        items:
+          type: integer
+        type: array
+      hidden:
+        type: boolean
+    type: object
   dormtrak.DormRoomPhotoInfo:
     properties:
       dormRoomId:
@@ -1030,6 +1280,26 @@ definitions:
       agree:
         type: boolean
     type: object
+  factrak.DeficitExemptionCreateParams:
+    properties:
+      reason:
+        description: max 1000 characters
+        type: string
+    required:
+    - reason
+    type: object
+  factrak.DeficitExemptionCreatedResponse:
+    properties:
+      id:
+        type: integer
+      semesterSeason:
+        enum:
+        - fall
+        - spring
+        type: string
+      semesterYear:
+        type: integer
+    type: object
   factrak.SurveyCreateParams:
     properties:
       approachability:
@@ -1039,6 +1309,8 @@ definitions:
       areaOfStudyAbbreviation:
         description: 'Or this:'
         type: string
+      classNbr:
+        type: integer
       comment:
         description: 'Params:'
         type: string
@@ -1074,7 +1346,7 @@ definitions:
         minimum: 0
         type: integer
       professorID:
-        description: 'Must include this:'
+        description: 'Must include this, unless a section with one instructor is given:'
         type: integer
       promoteDiscussion:
         maximum: 7
@@ -1085,13 +1357,15 @@ definitions:
         type: string
       semesterYear:
         type: integer
+      strm:
+        description: fills in course, semester and sole professor
+        type: integer
       wouldRecommendCourse:
         type: boolean
       wouldTakeAnother:
         type: boolean
     required:
     - comment
-    - professorID
     type: object
   factrak.SurveyUpdateParams:
     properties:
@@ -3748,6 +4022,7 @@ paths:
         - BOARD_THREAD_REVIEW
         - BOARD_POST_REVIEW
         - USER_PHOTO_REVIEW
+        - FACTRAK_DEFICIT_EXEMPTION
         in: query
         name: taskType
         type: string
@@ -3812,7 +4087,8 @@ paths:
     delete:
       consumes:
       - application/json
-      description: soft-deletes a single moderator task by id
+      description: soft-deletes a single moderator task by id; deleting an open FACTRAK_DEFICIT_EXEMPTION
+        task rejects its request
       operationId: deleteModeratorTask
       parameters:
       - description: Task ID
@@ -3830,7 +4106,7 @@ paths:
               type: integer
             type: object
         "404":
-          description: Not Found
+          description: '404: record not found'
           schema:
             $ref: '#/definitions/services.BaseErrorResponse'
         "500":
@@ -6428,6 +6704,351 @@ paths:
       summary: Get a course's Factrak stats
       tags:
       - courses
+  /courses/mine:
+    get:
+      description: Your courses (newest term first)
+      operationId: listMyCourses
+      parameters:
+      - description: Term code, e.g. 1271
+        in: query
+        name: strm
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/courses.MyCourseResponse'
+            type: array
+        "400":
+          description: '1100: could not parse malformed request data'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: List your courses
+      tags:
+      - courses
+    post:
+      consumes:
+      - application/json
+      description: Add course with optional term and sections (merges into existing
+        entry)
+      operationId: addMyCourse
+      parameters:
+      - description: Course to add
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/courses.AddMyCourseRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/courses.MyCourseResponse'
+        "400":
+          description: '1100: could not parse malformed request data; 1101: request
+            data validation failed; 2801: section is not part of this course in that
+            term; 2802: sections need a term (strm)'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "404":
+          description: '404: record not found'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: Add course to your courses
+      tags:
+      - courses
+  /courses/mine/{myCourseID}:
+    delete:
+      description: Remove course (409 while review is linked)
+      operationId: deleteMyCourse
+      parameters:
+      - description: My course ID
+        in: path
+        name: myCourseID
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: '1100: could not parse malformed request data'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "404":
+          description: '404: record not found'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "409":
+          description: '2800: delete your review of this course before removing it'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: Remove course from your courses
+      tags:
+      - courses
+    patch:
+      consumes:
+      - application/json
+      description: Hide or show course, or replace its sections
+      operationId: updateMyCourse
+      parameters:
+      - description: My course ID
+        in: path
+        name: myCourseID
+        required: true
+        type: integer
+      - description: Changes
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/courses.UpdateMyCourseRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/courses.MyCourseResponse'
+        "400":
+          description: '1100: could not parse malformed request data; 2801: section
+            is not part of this course in that term; 2802: sections need a term (strm)'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "404":
+          description: '404: record not found'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: Update course in your courses
+      tags:
+      - courses
+  /courses/mine/{myCourseID}/sections/{classNbr}:
+    delete:
+      description: Remove one section from course
+      operationId: removeMyCourseSection
+      parameters:
+      - description: My course ID
+        in: path
+        name: myCourseID
+        required: true
+        type: integer
+      - description: Class number
+        in: path
+        name: classNbr
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/courses.MyCourseResponse'
+        "400":
+          description: '1100: could not parse malformed request data'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "404":
+          description: '404: record not found'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: Remove section from course in your courses
+      tags:
+      - courses
+  /courses/mine/distributions:
+    get:
+      description: Distribution progress over your courses (earned + planned)
+      operationId: getMyDistributions
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/courses.DistributionsResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: Your distribution requirements
+      tags:
+      - courses
+  /courses/mine/reviews:
+    get:
+      description: Your Factrak reviews (newest first, with linked section or suggestions)
+      operationId: listMyReviews
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/courses.MyReviewResponse'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: List your Factrak reviews
+      tags:
+      - courses
+  /courses/mine/reviews/{surveyID}/link:
+    post:
+      consumes:
+      - application/json
+      description: Link review to section its professor taught (term must have started)
+      operationId: linkMyReview
+      parameters:
+      - description: Review (survey) ID
+        in: path
+        name: surveyID
+        required: true
+        type: integer
+      - description: Section
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/courses.LinkMyReviewRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/courses.MyReviewResponse'
+        "400":
+          description: '1100: could not parse malformed request data; 1101: request
+            data validation failed; 1541: no offered catalog section with that term
+            and class number; 1542: professor did not teach that section; 2830: courses
+            can be reviewed once their term has started; 2831: a review can only be
+            linked to a section of its own course'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "404":
+          description: '404: record not found'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: Link your review to section
+      tags:
+      - courses
+  /courses/mine/transcript:
+    put:
+      consumes:
+      - application/json
+      description: Replace courses up to transcript's last term (keeps reviewed courses)
+      operationId: importMyTranscript
+      parameters:
+      - description: Matched courses
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/courses.ImportTranscriptRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/courses.ImportTranscriptResponse'
+        "400":
+          description: '1100: could not parse malformed request data; 1101: request
+            data validation failed'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "404":
+          description: '404: record not found'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: Import transcript into your courses
+      tags:
+      - courses
+  /courses/mine/transcript/preview:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Match transcript PDF courses to catalog without saving (one page,
+        max 2 MB)
+      operationId: previewMyTranscript
+      parameters:
+      - description: Progress report or transcript PDF
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/courses.TranscriptPreviewResponse'
+        "400":
+          description: '2820: couldn''t read that PDF: upload a one-page Williams
+            academic progress report or internal transcript'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: Preview importing a transcript PDF
+      tags:
+      - courses
   /courses/professors:
     get:
       description: Professors by name (current first)
@@ -8063,6 +8684,46 @@ paths:
       summary: List course surveys
       tags:
       - factrak
+  /factrak/deficit/exemptions:
+    post:
+      consumes:
+      - application/json
+      description: ask to be excused from this semester's Factrak survey requirement;
+        a moderator approves or rejects it
+      operationId: createDeficitExemption
+      parameters:
+      - description: Create Deficit Exemption Params
+        in: body
+        name: createParams
+        required: true
+        schema:
+          $ref: '#/definitions/factrak.DeficitExemptionCreateParams'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/factrak.DeficitExemptionCreatedResponse'
+        "400":
+          description: '1100: could not parse malformed request data; 1101: request
+            data validation failed; 1533: user must be a student and could not be
+            found; 1561: reason is required and must be 1000 characters or fewer'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "409":
+          description: '1560: a deficit exemption was already requested for this semester'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: Request a survey deficit exemption
+      tags:
+      - factrak
   /factrak/departments:
     get:
       consumes:
@@ -8562,7 +9223,9 @@ paths:
             area of study could not be found; 1537: survey already exists with passed
             user ID, professor ID, and course ID; 1538: survey course semester has
             an incorrect year or season; 1539: survey course format is invalid; 1540:
-            survey course year is in the future'
+            survey course year is in the future; 1541: no offered catalog section
+            with that term and class number; 1542: professor did not teach that section;
+            2830: courses can be reviewed once their term has started'
           schema:
             $ref: '#/definitions/services.BaseErrorResponse'
         "500":

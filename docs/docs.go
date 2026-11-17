@@ -694,7 +694,8 @@ const docTemplate = `{
                             "NEW_USER_TAG",
                             "BOARD_THREAD_REVIEW",
                             "BOARD_POST_REVIEW",
-                            "USER_PHOTO_REVIEW"
+                            "USER_PHOTO_REVIEW",
+                            "FACTRAK_DEFICIT_EXEMPTION"
                         ],
                         "type": "string",
                         "description": "Filter by task type",
@@ -845,7 +846,7 @@ const docTemplate = `{
                         "Bearer": []
                     }
                 ],
-                "description": "soft-deletes a single moderator task by id",
+                "description": "soft-deletes a single moderator task by id; deleting an open FACTRAK_DEFICIT_EXEMPTION task rejects its request",
                 "consumes": [
                     "application/json"
                 ],
@@ -878,7 +879,7 @@ const docTemplate = `{
                         }
                     },
                     "404": {
-                        "description": "Not Found",
+                        "description": "404: record not found",
                         "schema": {
                             "$ref": "#/definitions/services.BaseErrorResponse"
                         }
@@ -4779,6 +4780,527 @@ const docTemplate = `{
                 }
             }
         },
+        "/courses/mine": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Your courses (newest term first)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "summary": "List your courses",
+                "operationId": "listMyCourses",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Term code, e.g. 1271",
+                        "name": "strm",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/courses.MyCourseResponse"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "1100: could not parse malformed request data",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Add course with optional term and sections (merges into existing entry)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "summary": "Add course to your courses",
+                "operationId": "addMyCourse",
+                "parameters": [
+                    {
+                        "description": "Course to add",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/courses.AddMyCourseRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/courses.MyCourseResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "1100: could not parse malformed request data; 1101: request data validation failed; 2801: section is not part of this course in that term; 2802: sections need a term (strm)",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "404: record not found",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/courses/mine/distributions": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Distribution progress over your courses (earned + planned)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "summary": "Your distribution requirements",
+                "operationId": "getMyDistributions",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/courses.DistributionsResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/courses/mine/reviews": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Your Factrak reviews (newest first, with linked section or suggestions)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "summary": "List your Factrak reviews",
+                "operationId": "listMyReviews",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/courses.MyReviewResponse"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/courses/mine/reviews/{surveyID}/link": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Link review to section its professor taught (term must have started)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "summary": "Link your review to section",
+                "operationId": "linkMyReview",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Review (survey) ID",
+                        "name": "surveyID",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Section",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/courses.LinkMyReviewRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/courses.MyReviewResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "1100: could not parse malformed request data; 1101: request data validation failed; 1541: no offered catalog section with that term and class number; 1542: professor did not teach that section; 2830: courses can be reviewed once their term has started; 2831: a review can only be linked to a section of its own course",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "404: record not found",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/courses/mine/transcript": {
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Replace courses up to transcript's last term (keeps reviewed courses)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "summary": "Import transcript into your courses",
+                "operationId": "importMyTranscript",
+                "parameters": [
+                    {
+                        "description": "Matched courses",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/courses.ImportTranscriptRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/courses.ImportTranscriptResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "1100: could not parse malformed request data; 1101: request data validation failed",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "404: record not found",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/courses/mine/transcript/preview": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Match transcript PDF courses to catalog without saving (one page, max 2 MB)",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "summary": "Preview importing a transcript PDF",
+                "operationId": "previewMyTranscript",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "Progress report or transcript PDF",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/courses.TranscriptPreviewResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "2820: couldn't read that PDF: upload a one-page Williams academic progress report or internal transcript",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/courses/mine/{myCourseID}": {
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Remove course (409 while review is linked)",
+                "tags": [
+                    "courses"
+                ],
+                "summary": "Remove course from your courses",
+                "operationId": "deleteMyCourse",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "My course ID",
+                        "name": "myCourseID",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "1100: could not parse malformed request data",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "404: record not found",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "2800: delete your review of this course before removing it",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Hide or show course, or replace its sections",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "summary": "Update course in your courses",
+                "operationId": "updateMyCourse",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "My course ID",
+                        "name": "myCourseID",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Changes",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/courses.UpdateMyCourseRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/courses.MyCourseResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "1100: could not parse malformed request data; 2801: section is not part of this course in that term; 2802: sections need a term (strm)",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "404: record not found",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/courses/mine/{myCourseID}/sections/{classNbr}": {
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Remove one section from course",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "summary": "Remove section from course in your courses",
+                "operationId": "removeMyCourseSection",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "My course ID",
+                        "name": "myCourseID",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Class number",
+                        "name": "classNbr",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/courses.MyCourseResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "1100: could not parse malformed request data",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "404: record not found",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/courses/professors": {
             "get": {
                 "security": [
@@ -7267,6 +7789,64 @@ const docTemplate = `{
                 }
             }
         },
+        "/factrak/deficit/exemptions": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "ask to be excused from this semester's Factrak survey requirement; a moderator approves or rejects it",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "factrak"
+                ],
+                "summary": "Request a survey deficit exemption",
+                "operationId": "createDeficitExemption",
+                "parameters": [
+                    {
+                        "description": "Create Deficit Exemption Params",
+                        "name": "createParams",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/factrak.DeficitExemptionCreateParams"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/factrak.DeficitExemptionCreatedResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "1100: could not parse malformed request data; 1101: request data validation failed; 1533: user must be a student and could not be found; 1561: reason is required and must be 1000 characters or fewer",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "1560: a deficit exemption was already requested for this semester",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/factrak/departments": {
             "get": {
                 "security": [
@@ -8015,7 +8595,7 @@ const docTemplate = `{
                         }
                     },
                     "400": {
-                        "description": "1100: could not parse malformed request data; 1101: request data validation failed; 1402: user cannot be prefrosh; 1531: missing course parameters in create data: courseID or (areaOfStudyAbbreviation and courseNumber); 1532: comment must be 100 characters or more; 1533: user must be a student and could not be found; 1534: passed professor must be a professor and could not be found; 1535: passed course could not be found; 1536: passed area of study could not be found; 1537: survey already exists with passed user ID, professor ID, and course ID; 1538: survey course semester has an incorrect year or season; 1539: survey course format is invalid; 1540: survey course year is in the future",
+                        "description": "1100: could not parse malformed request data; 1101: request data validation failed; 1402: user cannot be prefrosh; 1531: missing course parameters in create data: courseID or (areaOfStudyAbbreviation and courseNumber); 1532: comment must be 100 characters or more; 1533: user must be a student and could not be found; 1534: passed professor must be a professor and could not be found; 1535: passed course could not be found; 1536: passed area of study could not be found; 1537: survey already exists with passed user ID, professor ID, and course ID; 1538: survey course semester has an incorrect year or season; 1539: survey course format is invalid; 1540: survey course year is in the future; 1541: no offered catalog section with that term and class number; 1542: professor did not teach that section; 2830: courses can be reviewed once their term has started",
                         "schema": {
                             "$ref": "#/definitions/services.BaseErrorResponse"
                         }
@@ -10636,6 +11216,31 @@ const docTemplate = `{
                 }
             }
         },
+        "courses.AddMyCourseRequest": {
+            "type": "object",
+            "required": [
+                "crseID"
+            ],
+            "properties": {
+                "classNbrs": {
+                    "description": "optional",
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "crseID": {
+                    "type": "string"
+                },
+                "hidden": {
+                    "type": "boolean"
+                },
+                "strm": {
+                    "description": "omit for bookmark",
+                    "type": "integer"
+                }
+            }
+        },
         "courses.AreaResponse": {
             "type": "object",
             "properties": {
@@ -11055,6 +11660,57 @@ const docTemplate = `{
                 }
             }
         },
+        "courses.DistributionsResponse": {
+            "type": "object",
+            "properties": {
+                "earned": {
+                    "$ref": "#/definitions/courses.PlanDistributions"
+                },
+                "needed": {
+                    "$ref": "#/definitions/courses.PlanDistributions"
+                },
+                "withPlanned": {
+                    "$ref": "#/definitions/courses.PlanDistributions"
+                }
+            }
+        },
+        "courses.ImportTranscriptRequest": {
+            "type": "object",
+            "required": [
+                "courses"
+            ],
+            "properties": {
+                "courses": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/courses.TranscriptCourseRef"
+                    }
+                }
+            }
+        },
+        "courses.ImportTranscriptResponse": {
+            "type": "object",
+            "properties": {
+                "added": {
+                    "type": "integer"
+                },
+                "kept": {
+                    "type": "integer"
+                },
+                "removed": {
+                    "type": "integer"
+                },
+                "reviewed": {
+                    "description": "kept for their reviews",
+                    "type": "integer"
+                },
+                "through": {
+                    "type": "integer"
+                }
+            }
+        },
         "courses.InstructorResponse": {
             "type": "object",
             "properties": {
@@ -11063,6 +11719,21 @@ const docTemplate = `{
                 },
                 "userID": {
                     "description": "if matched",
+                    "type": "integer"
+                }
+            }
+        },
+        "courses.LinkMyReviewRequest": {
+            "type": "object",
+            "required": [
+                "classNbr",
+                "strm"
+            ],
+            "properties": {
+                "classNbr": {
+                    "type": "integer"
+                },
+                "strm": {
                     "type": "integer"
                 }
             }
@@ -11098,6 +11769,159 @@ const docTemplate = `{
                 },
                 "start": {
                     "type": "string"
+                }
+            }
+        },
+        "courses.MyCourseResponse": {
+            "type": "object",
+            "properties": {
+                "components": {
+                    "description": "e.g. LEC, LAB",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "crseID": {
+                    "type": "string"
+                },
+                "div1": {
+                    "description": "bookmarked courses use the newest term",
+                    "type": "boolean"
+                },
+                "div2": {
+                    "type": "boolean"
+                },
+                "div3": {
+                    "type": "boolean"
+                },
+                "dpe": {
+                    "type": "boolean"
+                },
+                "hasReview": {
+                    "description": "blocks removal",
+                    "type": "boolean"
+                },
+                "hidden": {
+                    "description": "excluded from timetable and distributions",
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "listings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/courses.ListingResponse"
+                    }
+                },
+                "missingComponents": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "qfr": {
+                    "type": "boolean"
+                },
+                "sections": {
+                    "description": "chosen sections",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/courses.SectionResponse"
+                    }
+                },
+                "term": {
+                    "description": "empty if bookmark",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/courses.CourseTermRef"
+                        }
+                    ]
+                },
+                "title": {
+                    "type": "string"
+                },
+                "wac": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "courses.MyReviewResponse": {
+            "type": "object",
+            "properties": {
+                "comment": {
+                    "type": "string"
+                },
+                "course": {
+                    "description": "Factrak course, e.g. \"CSCI 136\"",
+                    "type": "string"
+                },
+                "courseLinkVerificationSource": {
+                    "type": "string"
+                },
+                "createdTime": {
+                    "type": "string"
+                },
+                "crseID": {
+                    "description": "linked or best-guess catalog course",
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "linked": {
+                    "description": "linked section",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/courses.ReviewSectionRef"
+                        }
+                    ]
+                },
+                "professor": {
+                    "type": "string"
+                },
+                "professorID": {
+                    "type": "integer"
+                },
+                "semester": {
+                    "type": "string"
+                },
+                "suggestions": {
+                    "description": "candidate sections if unlinked",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/courses.ReviewSectionRef"
+                    }
+                },
+                "wouldRecommendCourse": {
+                    "type": "boolean"
+                },
+                "wouldTakeAnother": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "courses.PlanDistributions": {
+            "type": "object",
+            "properties": {
+                "div1": {
+                    "type": "integer"
+                },
+                "div2": {
+                    "type": "integer"
+                },
+                "div3": {
+                    "type": "integer"
+                },
+                "dpe": {
+                    "type": "integer"
+                },
+                "qfr": {
+                    "type": "integer"
+                },
+                "ws": {
+                    "type": "integer"
                 }
             }
         },
@@ -11297,6 +12121,42 @@ const docTemplate = `{
                 }
             }
         },
+        "courses.ReviewSectionRef": {
+            "type": "object",
+            "properties": {
+                "classNbr": {
+                    "type": "integer"
+                },
+                "code": {
+                    "description": "e.g. \"MATH 373\"",
+                    "type": "string"
+                },
+                "component": {
+                    "type": "string"
+                },
+                "crseID": {
+                    "type": "string"
+                },
+                "meetings": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/courses.MeetingResponse"
+                    }
+                },
+                "section": {
+                    "type": "string"
+                },
+                "strm": {
+                    "type": "integer"
+                },
+                "termLabel": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                }
+            }
+        },
         "courses.SectionResponse": {
             "type": "object",
             "properties": {
@@ -11475,6 +12335,99 @@ const docTemplate = `{
                 }
             }
         },
+        "courses.TranscriptCourseRef": {
+            "type": "object",
+            "required": [
+                "crseID",
+                "strm"
+            ],
+            "properties": {
+                "crseID": {
+                    "type": "string"
+                },
+                "strm": {
+                    "type": "integer"
+                }
+            }
+        },
+        "courses.TranscriptPreviewResponse": {
+            "type": "object",
+            "properties": {
+                "format": {
+                    "description": "wmsr102a (progress report) or wmsr102b (transcript)",
+                    "type": "string"
+                },
+                "remove": {
+                    "description": "courses that would be removed",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/courses.MyCourseResponse"
+                    }
+                },
+                "reviewed": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/courses.MyCourseResponse"
+                    }
+                },
+                "rows": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/courses.TranscriptRow"
+                    }
+                },
+                "through": {
+                    "description": "last term on the transcript",
+                    "type": "integer"
+                }
+            }
+        },
+        "courses.TranscriptRow": {
+            "type": "object",
+            "properties": {
+                "catalogTitle": {
+                    "type": "string"
+                },
+                "code": {
+                    "description": "as printed, e.g. \"CSCI 136\"",
+                    "type": "string"
+                },
+                "crseID": {
+                    "description": "empty if unmatched",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "add, keep or unmatched",
+                    "type": "string"
+                },
+                "strm": {
+                    "type": "integer"
+                },
+                "termLabel": {
+                    "description": "e.g. \"Fall 2026\"",
+                    "type": "string"
+                },
+                "title": {
+                    "description": "as printed",
+                    "type": "string"
+                }
+            }
+        },
+        "courses.UpdateMyCourseRequest": {
+            "type": "object",
+            "properties": {
+                "classNbrs": {
+                    "description": "replaces chosen sections",
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "hidden": {
+                    "type": "boolean"
+                }
+            }
+        },
         "dormtrak.DormRoomPhotoInfo": {
             "type": "object",
             "properties": {
@@ -11632,11 +12585,40 @@ const docTemplate = `{
                 }
             }
         },
+        "factrak.DeficitExemptionCreateParams": {
+            "type": "object",
+            "required": [
+                "reason"
+            ],
+            "properties": {
+                "reason": {
+                    "description": "max 1000 characters",
+                    "type": "string"
+                }
+            }
+        },
+        "factrak.DeficitExemptionCreatedResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "semesterSeason": {
+                    "type": "string",
+                    "enum": [
+                        "fall",
+                        "spring"
+                    ]
+                },
+                "semesterYear": {
+                    "type": "integer"
+                }
+            }
+        },
         "factrak.SurveyCreateParams": {
             "type": "object",
             "required": [
-                "comment",
-                "professorID"
+                "comment"
             ],
             "properties": {
                 "approachability": {
@@ -11647,6 +12629,9 @@ const docTemplate = `{
                 "areaOfStudyAbbreviation": {
                     "description": "Or this:",
                     "type": "string"
+                },
+                "classNbr": {
+                    "type": "integer"
                 },
                 "comment": {
                     "description": "Params:",
@@ -11693,7 +12678,7 @@ const docTemplate = `{
                     "minimum": 0
                 },
                 "professorID": {
-                    "description": "Must include this:",
+                    "description": "Must include this, unless a section with one instructor is given:",
                     "type": "integer"
                 },
                 "promoteDiscussion": {
@@ -11706,6 +12691,10 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "semesterYear": {
+                    "type": "integer"
+                },
+                "strm": {
+                    "description": "fills in course, semester and sole professor",
                     "type": "integer"
                 },
                 "wouldRecommendCourse": {
