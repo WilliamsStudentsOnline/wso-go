@@ -221,6 +221,11 @@ var (
 	ErrorBoardBookNotFound            = NewAPIErrorWithHTTP(2428, http.StatusNotFound, "no book found for that ISBN")
 	ErrorBoardBookSearchRateLimited   = NewAPIErrorWithHTTP(2429, http.StatusTooManyRequests, "too many book searches, try again soon")
 	ErrorBoardBookSearchUnavailable   = NewAPIErrorWithHTTP(2430, http.StatusBadGateway, "book search is unavailable right now")
+	ErrorBoardInvalidImage            = NewAPIError(2431, "image must be a valid JPEG, PNG, WebP, or GIF")
+	ErrorBoardImageTooLarge           = NewAPIErrorWithHTTP(2432, http.StatusRequestEntityTooLarge, "image upload must be at most 10 MB")
+	ErrorBoardImageDimensions         = NewAPIError(2433, "image must be at most 12000 pixels per side and 25 megapixels")
+	ErrorBoardTooManyImages           = NewAPIError(2434, "posts can have at most 4 images")
+	ErrorBoardImageNotFound           = NewAPIErrorWithHTTP(2435, http.StatusNotFound, "board image cannot be found")
 
 	// user photo flags
 	ErrorUserPhotoNotFound      = NewAPIErrorWithHTTP(2416, http.StatusNotFound, "user has no profile photo")

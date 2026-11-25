@@ -24,6 +24,8 @@ type PictureBackend interface {
 	SaveUserPhotoThumb(unixID string, img image.Image) error
 	SaveDormRoom(dormRoomID uint, reviewID uint, img image.Image) error
 	ListDormRoom(dormRoomID uint) ([]string, error)
+	SaveBoardImage(imageID uint, img image.Image) error
+	DeleteBoardImage(imageID uint) error
 	// OpenPicture opens a file by path relative to the picture root.
 	OpenPicture(relPath string) (*os.File, error)
 }
