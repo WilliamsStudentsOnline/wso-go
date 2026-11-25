@@ -4,7 +4,9 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"path"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/WilliamsStudentsOnline/wso-go/config"
@@ -17,11 +19,13 @@ import (
 )
 
 var userPhotoPath = regexp.MustCompile(`^user/(?:thumb|large)/([^/]+)\.jpg$`)
+var boardImagePath = regexp.MustCompile(`^board/([1-9][0-9]*)\.jpg$`)
 
 type Controller struct {
 	services.BaseController
-	userModel      *models.UserModel
-	pictureBackend pictures.PictureBackend
+	userModel       *models.UserModel
+	boardImageModel *models.BoardPostImageModel
+	pictureBackend  pictures.PictureBackend
 }
 
 func NewController(db *gorm.DB, cfg *config.Config, log *zap.SugaredLogger) *Controller {
@@ -33,9 +37,10 @@ func NewController(db *gorm.DB, cfg *config.Config, log *zap.SugaredLogger) *Con
 	}
 
 	return &Controller{
-		BaseController: services.BaseController{Log: log},
-		userModel:      models.NewUserModel(db, log),
-		pictureBackend: pb,
+		BaseController:  services.BaseController{Log: log},
+		userModel:       models.NewUserModel(db, log),
+		boardImageModel: models.NewBoardPostImageModel(db, log),
+		pictureBackend:  pb,
 	}
 }
 
@@ -43,7 +48,7 @@ func NewController(db *gorm.DB, cfg *config.Config, log *zap.SugaredLogger) *Con
 // previously proxied to Telos: /pic/thumb/x and /pic/large/x are shorthand for
 // /pic/user/thumb/x and /pic/user/large/x.
 func (t *Controller) GetPicture(c *gin.Context) {
-	relPath := strings.TrimPrefix(c.Param("path"), "/")
+	relPath := strings.TrimPrefix(path.Clean("/"+c.Param("path")), "/")
 	if strings.HasPrefix(relPath, "thumb/") || strings.HasPrefix(relPath, "large/") {
 		relPath = "user/" + relPath
 	}
@@ -56,6 +61,18 @@ func (t *Controller) GetPicture(c *gin.Context) {
 			return
 		}
 		if err == nil && user.PhotoHidden != nil && *user.PhotoHidden {
+			t.respondNotFound(c)
+			return
+		}
+	}
+
+	if strings.HasPrefix(relPath, "board/") {
+		visible, err := t.isBoardImageVisible(relPath)
+		if err != nil {
+			t.RespondError(c, err)
+			return
+		}
+		if !visible {
 			t.respondNotFound(c)
 			return
 		}
@@ -80,6 +97,24 @@ func (t *Controller) GetPicture(c *gin.Context) {
 
 	c.Header("Cache-Control", "private, max-age=300")
 	http.ServeContent(c.Writer, c.Request, info.Name(), info.ModTime(), f)
+}
+
+func (t *Controller) isBoardImageVisible(relPath string) (bool, error) {
+	m := boardImagePath.FindStringSubmatch(relPath)
+	if m == nil {
+		return false, nil
+	}
+	id, err := strconv.ParseUint(m[1], 10, 32)
+	if err != nil {
+		return false, nil
+	}
+
+	var image models.BoardPostImage
+	err = t.boardImageModel.GetImageByID(uint(id), &image)
+	if gorm.IsRecordNotFoundError(err) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 func (t *Controller) respondNotFound(c *gin.Context) {

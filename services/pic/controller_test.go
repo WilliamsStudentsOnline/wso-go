@@ -1,6 +1,7 @@
 package pic_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -17,6 +18,7 @@ import (
 	"github.com/WilliamsStudentsOnline/wso-go/services/auth/api"
 	"github.com/WilliamsStudentsOnline/wso-go/services/pic"
 	"github.com/gin-gonic/gin"
+	"github.com/jinzhu/gorm"
 	testify "github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap/zaptest"
@@ -25,6 +27,7 @@ import (
 type picEnv struct {
 	router *gin.Engine
 	token  string
+	db     *gorm.DB
 	dir    string
 }
 
@@ -63,7 +66,7 @@ func setupPicWithLevel(t *testing.T, level auth.TokenLevel, users ...*models.Use
 	picGroup.Use(libauth.RequireScopes(libauth.ScopeUsers))
 	pic.SetupRouter(picGroup, db, cfg, log)
 
-	return picEnv{router: router, token: token, dir: cfg.PictureLocalPath}
+	return picEnv{router: router, token: token, db: db, dir: cfg.PictureLocalPath}
 }
 
 func (e picEnv) get(path string, withToken bool) *httptest.ResponseRecorder {
@@ -138,5 +141,31 @@ func TestGetPicture_MissingAndTraversal(t *testing.T) {
 		w := env.get(path, true)
 		assert.NotEqual(http.StatusOK, w.Code, path)
 		assert.NotContains(w.Body.String(), "secret", path)
+	}
+}
+
+func TestGetPicture_BoardImage(t *testing.T) {
+	assert := testify.New(t)
+	env := setupPic(t)
+	log := zaptest.NewLogger(t).Sugar()
+	backend, err := local.NewBackend(env.dir, log)
+	require.NoError(t, err)
+
+	tm := models.NewBoardThreadModel(env.db, log)
+	thread := &models.BoardThread{Type: models.BoardThreadTypeDiscussion, Title: "t", UserID: 1}
+	require.NoError(t, tm.CreateThread(thread, "body", nil, nil, nil))
+	image := &models.BoardPostImage{PostID: thread.Posts[0].ID}
+	require.NoError(t, models.NewBoardPostImageModel(env.db, log).CreateImage(image, func() error {
+		return backend.SaveBoardImage(image.ID, utils.CreateTestImage(10, 10))
+	}))
+
+	path := fmt.Sprintf("/pic/board/%d.jpg", image.ID)
+	assert.Equal(http.StatusOK, env.get(path, true).Code)
+	assert.Equal(http.StatusUnauthorized, env.get(path, false).Code)
+
+	require.NoError(t, tm.DeleteThread(thread))
+	for _, prefix := range []string{"board/", "/board/", "./board/", "user/../board/", "board//", "board/x/../", "user/%2e%2e/board/"} {
+		path := fmt.Sprintf("/pic/%s%d.jpg", prefix, image.ID)
+		assert.Equal(http.StatusNotFound, env.get(path, true).Code, path)
 	}
 }

@@ -423,6 +423,7 @@ func (t *Controller) DeleteThread(c *gin.Context) {
 		t.RespondError(c, err)
 		return
 	}
+	t.removeThreadImageFiles(thread.ID)
 
 	t.RespondOK(c, thread)
 }

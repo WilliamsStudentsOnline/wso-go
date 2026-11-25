@@ -125,3 +125,21 @@ func TestBoardPostImageModel_GetHidesImagesOfDeletedParents(t *testing.T) {
 		assert.True(gorm.IsRecordNotFoundError(im.GetImageByID(image.ID, &models.BoardPostImage{})), table)
 	}
 }
+
+func TestBoardPostImageModel_PostEditDoesNotReviveImage(t *testing.T) {
+	assert := testify.New(t)
+	db := utils.SetupServiceTest(assert)
+	log := zaptest.NewLogger(t).Sugar()
+	im := models.NewBoardPostImageModel(db, log)
+	pm := models.NewBoardPostModel(db, log)
+	op := createImageTestThread(assert, models.NewBoardThreadModel(db, log)).Posts[0]
+	image := &models.BoardPostImage{PostID: op.ID}
+	assert.NoError(im.CreateImage(image, storeOK))
+
+	var post models.BoardPost
+	assert.NoError(pm.GetPostByID(op.ID, &post))
+	assert.Len(post.Images, 1)
+	assert.NoError(im.DeleteImage(image))
+	assert.NoError(pm.UpdatePost(&post))
+	assert.True(gorm.IsRecordNotFoundError(im.GetImageByID(image.ID, &models.BoardPostImage{})))
+}

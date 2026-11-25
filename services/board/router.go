@@ -26,6 +26,9 @@ func SetupRouter(r gin.IRouter, db *gorm.DB, cfg *config.Config, log *zap.Sugare
 	writer.PATCH("/replies/:replyID", c.UpdateReply)
 	writer.DELETE("/replies/:replyID", c.DeleteReply)
 
+	writer.POST("/posts/:postID/images", c.UploadImage)
+	writer.DELETE("/images/:imageID", c.DeleteImage)
+
 	writer.POST("/threads/:threadID/flag", c.FlagThread)
 	writer.POST("/replies/:replyID/flag", c.FlagReply)
 }

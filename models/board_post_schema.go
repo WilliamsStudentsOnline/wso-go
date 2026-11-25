@@ -16,6 +16,8 @@ type BoardPost struct {
 	Content string `gorm:"size:65535;not null" json:"content"`
 	IsOP    *bool  `gorm:"column:is_op;DEFAULT:false;not null" json:"isOP"`
 
+	Images []*BoardPostImage `gorm:"foreignkey:PostID;association_foreignkey:ID;save_associations:false" json:"images,omitempty"`
+
 	CreatedTime time.Time `gorm:"-" json:"createdAt"`
 }
 
