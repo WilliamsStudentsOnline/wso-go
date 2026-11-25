@@ -163,6 +163,8 @@ func TestResolveBoardThreadReviewDeletesThread(t *testing.T) {
 		Content: "body", IsOP: lib.TruePtr(),
 	}
 	assert.NoError(env.DB.Create(&op).Error)
+	image := models.BoardPostImage{PostID: op.ID}
+	assert.NoError(env.DB.Create(&image).Error)
 
 	uid := uint(7)
 	task, err := models.NewBoardThreadReviewTask(&uid, thread.ID)
@@ -178,6 +180,7 @@ func TestResolveBoardThreadReviewDeletesThread(t *testing.T) {
 	var gone models.BoardThread
 	err = env.DB.First(&gone, thread.ID).Error
 	assert.True(gorm.IsRecordNotFoundError(err))
+	assert.True(env.DB.First(&models.BoardPostImage{}, image.ID).RecordNotFound())
 
 	var resolved models.ModeratorTask
 	assert.NoError(env.DB.First(&resolved, task.ID).Error)
