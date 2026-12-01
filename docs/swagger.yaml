@@ -553,6 +553,34 @@ definitions:
       wacNotes:
         type: string
     type: object
+  courses.CourseQuestionStats:
+    properties:
+      count:
+        type: integer
+      department:
+        items:
+          type: number
+        type: array
+      percent:
+        type: boolean
+      question:
+        type: string
+      value:
+        type: number
+    type: object
+  courses.CourseRelatedResponse:
+    properties:
+      attributes:
+        items:
+          $ref: '#/definitions/courses.RelatedAttributeResponse'
+        type: array
+      professors:
+        items:
+          $ref: '#/definitions/courses.RelatedProfessorResponse'
+        type: array
+      strm:
+        type: integer
+    type: object
   courses.CourseResponse:
     properties:
       crseID:
@@ -592,6 +620,15 @@ definitions:
         type: array
       title:
         type: string
+    type: object
+  courses.CourseStatsResponse:
+    properties:
+      department:
+        type: string
+      questions:
+        items:
+          $ref: '#/definitions/courses.CourseQuestionStats'
+        type: array
     type: object
   courses.CourseTermRef:
     properties:
@@ -633,6 +670,136 @@ definitions:
         type: string
       start:
         type: string
+    type: object
+  courses.ProfessorCourseResponse:
+    properties:
+      crseID:
+        type: string
+      lastTaught:
+        allOf:
+        - $ref: '#/definitions/courses.CourseTermRef'
+        description: empty if only reviewed
+      listings:
+        items:
+          $ref: '#/definitions/courses.ListingResponse'
+        type: array
+      reviews:
+        description: excludes mismatched links
+        type: integer
+      terms:
+        description: newest first
+        items:
+          $ref: '#/definitions/courses.CourseTermRef'
+        type: array
+      termsTaught:
+        type: integer
+      title:
+        type: string
+    type: object
+  courses.ProfessorQuestionStats:
+    properties:
+      count:
+        type: integer
+      department:
+        description: department colleagues' values, ascending
+        items:
+          type: number
+        type: array
+      percent:
+        type: boolean
+      question:
+        description: e.g. wouldRecommendCourse
+        type: string
+      terms:
+        description: oldest first
+        items:
+          $ref: '#/definitions/courses.ProfessorTermStat'
+        type: array
+      value:
+        description: 0 when count is 0
+        type: number
+    type: object
+  courses.ProfessorResponse:
+    properties:
+      atWilliams:
+        type: boolean
+      courses:
+        description: most recently taught first
+        items:
+          $ref: '#/definitions/courses.ProfessorCourseResponse'
+        type: array
+      department:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      office:
+        description: e.g. "TBL 301"
+        type: string
+      teachingThisYear:
+        description: teaches an offered section this academic year
+        type: boolean
+      title:
+        type: string
+      unixID:
+        type: string
+    type: object
+  courses.ProfessorStatsResponse:
+    properties:
+      department:
+        type: string
+      questions:
+        items:
+          $ref: '#/definitions/courses.ProfessorQuestionStats'
+        type: array
+    type: object
+  courses.ProfessorSummaryResponse:
+    properties:
+      atWilliams:
+        type: boolean
+      department:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      teachingThisYear:
+        description: teaches an offered section this academic year
+        type: boolean
+      title:
+        type: string
+      unixID:
+        type: string
+    type: object
+  courses.ProfessorTermStat:
+    properties:
+      count:
+        type: integer
+      label:
+        type: string
+      strm:
+        type: integer
+      value:
+        type: number
+    type: object
+  courses.RelatedAttributeResponse:
+    properties:
+      code:
+        type: string
+      courses:
+        items:
+          $ref: '#/definitions/courses.TermCourseResponse'
+        type: array
+    type: object
+  courses.RelatedProfessorResponse:
+    properties:
+      courses:
+        items:
+          $ref: '#/definitions/courses.ProfessorCourseResponse'
+        type: array
+      instructor:
+        $ref: '#/definitions/courses.InstructorResponse'
     type: object
   courses.SectionResponse:
     properties:
@@ -6136,6 +6303,45 @@ paths:
       summary: Get a course's Factrak ratings
       tags:
       - courses
+  /courses/catalog/{crseID}/related:
+    get:
+      description: Other courses by term's instructors and with shared attributes
+      operationId: getCatalogCourseRelated
+      parameters:
+      - description: Catalog course ID
+        in: path
+        name: crseID
+        required: true
+        type: string
+      - description: Term code for professors and attributes, e.g. 1271 (Fall 2026);
+          default the latest term the course was offered
+        in: query
+        name: strm
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/courses.CourseRelatedResponse'
+        "400":
+          description: '1100: could not parse malformed request data'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "404":
+          description: '404: record not found'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: Courses related to a course
+      tags:
+      - courses
   /courses/catalog/{crseID}/reviews:
     get:
       description: Factrak reviews of course across cross-listings (newest first)
@@ -6182,6 +6388,243 @@ paths:
       security:
       - Bearer: []
       summary: List a course's Factrak reviews
+      tags:
+      - courses
+  /courses/catalog/{crseID}/stats:
+    get:
+      description: Course's average and count per Factrak question (with comparison)
+      operationId: getCatalogCourseStats
+      parameters:
+      - description: Catalog course ID
+        in: path
+        name: crseID
+        required: true
+        type: string
+      - description: Only reviews of this professor
+        in: query
+        name: professorID
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/courses.CourseStatsResponse'
+        "400":
+          description: '1100: could not parse malformed request data'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "404":
+          description: '404: record not found'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: Get a course's Factrak stats
+      tags:
+      - courses
+  /courses/professors:
+    get:
+      description: Professors by name (current first)
+      operationId: searchProfessors
+      parameters:
+      - description: Name
+        in: query
+        name: q
+        type: string
+      - description: Only professors teaching in area in last 3 years (e.g. AFR)
+        in: query
+        name: area
+        type: string
+      - description: Default 25, max 100
+        in: query
+        name: limit
+        type: integer
+      - description: Offset pagination
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/courses.ProfessorSummaryResponse'
+            type: array
+        "400":
+          description: '1100: could not parse malformed request data'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: Search professors
+      tags:
+      - courses
+  /courses/professors/{professorID}:
+    get:
+      description: Professor profile with courses taught or reviewed
+      operationId: getCourseProfessor
+      parameters:
+      - description: Professor (WSO user) ID
+        in: path
+        name: professorID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/courses.ProfessorResponse'
+        "400":
+          description: '1100: could not parse malformed request data'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "404":
+          description: '404: record not found'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: Get a professor
+      tags:
+      - courses
+  /courses/professors/{professorID}/ratings:
+    get:
+      description: Average Factrak ratings for professor (optionally for one course)
+      operationId: getCourseProfessorRatings
+      parameters:
+      - description: Professor (WSO user) ID
+        in: path
+        name: professorID
+        required: true
+        type: integer
+      - description: Only reviews of this catalog course
+        in: query
+        name: crseID
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.FactrakSurveyAvgRatings'
+        "400":
+          description: '1100: could not parse malformed request data'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "404":
+          description: '404: record not found'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: Get a professor's Factrak ratings
+      tags:
+      - courses
+  /courses/professors/{professorID}/reviews:
+    get:
+      description: Factrak reviews of professor (newest first, optionally for one
+        course)
+      operationId: listCourseProfessorReviews
+      parameters:
+      - description: Professor (WSO user) ID
+        in: path
+        name: professorID
+        required: true
+        type: integer
+      - description: Only reviews of this catalog course
+        in: query
+        name: crseID
+        type: string
+      - description: Default 20, max 100
+        in: query
+        name: limit
+        type: integer
+      - description: Offset pagination
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.FactrakSurvey'
+            type: array
+        "400":
+          description: '1100: could not parse malformed request data'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "404":
+          description: '404: record not found'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: List a professor's Factrak reviews
+      tags:
+      - courses
+  /courses/professors/{professorID}/stats:
+    get:
+      description: Professor's average and count per Factrak question (with department
+        comparison)
+      operationId: getCourseProfessorStats
+      parameters:
+      - description: Professor (WSO user) ID
+        in: path
+        name: professorID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/courses.ProfessorStatsResponse'
+        "400":
+          description: '1100: could not parse malformed request data'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "404":
+          description: '404: record not found'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: Get a professor's Factrak stats
       tags:
       - courses
   /courses/search:
