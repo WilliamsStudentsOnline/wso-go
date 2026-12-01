@@ -624,12 +624,23 @@ definitions:
     properties:
       crseID:
         type: string
+      div1:
+        description: as of lastOffered (else newest term)
+        type: boolean
+      div2:
+        type: boolean
+      div3:
+        type: boolean
+      dpe:
+        type: boolean
       lastOffered:
         $ref: '#/definitions/courses.CourseTermRef'
       listings:
         items:
           $ref: '#/definitions/courses.ListingResponse'
         type: array
+      qfr:
+        type: boolean
       terms:
         description: newest first
         items:
@@ -637,6 +648,8 @@ definitions:
         type: array
       title:
         type: string
+      wac:
+        type: boolean
     type: object
   courses.CourseStatsResponse:
     properties:

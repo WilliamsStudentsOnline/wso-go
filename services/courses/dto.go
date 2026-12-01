@@ -164,6 +164,13 @@ type CourseSearchResult struct {
 	Listings    []ListingResponse `json:"listings"`
 	Terms       []CourseTermRef   `json:"terms"` // newest first
 	LastOffered *CourseTermRef    `json:"lastOffered,omitempty"`
+	// as of lastOffered (else newest term)
+	Div1 bool `json:"div1"`
+	Div2 bool `json:"div2"`
+	Div3 bool `json:"div3"`
+	DPE  bool `json:"dpe"`
+	QFR  bool `json:"qfr"`
+	WAC  bool `json:"wac"`
 }
 
 // Catalog year 2027 Fall is "Fall 2026"
@@ -386,13 +393,22 @@ func searchResult(c *models.CourseCanonical) CourseSearchResult {
 		Listings: listingsForYear(c.Listings, 0),
 		Terms:    make([]CourseTermRef, 0, len(c.CoursesInSemester)),
 	}
+	var flags *models.CourseInSemester
 	for _, cis := range c.CoursesInSemester {
 		ref := termRef(cis)
 		r.Terms = append(r.Terms, ref)
 		if r.LastOffered == nil && cis.Status == models.CourseOfferingStatusOffered {
 			last := ref
 			r.LastOffered = &last
+			flags = cis
 		}
+	}
+	if flags == nil && len(c.CoursesInSemester) > 0 {
+		flags = c.CoursesInSemester[0]
+	}
+	if flags != nil {
+		r.Div1, r.Div2, r.Div3 = flags.Div1, flags.Div2, flags.Div3
+		r.DPE, r.QFR, r.WAC = flags.DPE, flags.QFR, flags.WAC
 	}
 	return r
 }

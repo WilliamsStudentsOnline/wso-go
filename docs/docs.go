@@ -11608,6 +11608,19 @@ const docTemplate = `{
                 "crseID": {
                     "type": "string"
                 },
+                "div1": {
+                    "description": "as of lastOffered (else newest term)",
+                    "type": "boolean"
+                },
+                "div2": {
+                    "type": "boolean"
+                },
+                "div3": {
+                    "type": "boolean"
+                },
+                "dpe": {
+                    "type": "boolean"
+                },
                 "lastOffered": {
                     "$ref": "#/definitions/courses.CourseTermRef"
                 },
@@ -11616,6 +11629,9 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/courses.ListingResponse"
                     }
+                },
+                "qfr": {
+                    "type": "boolean"
                 },
                 "terms": {
                     "description": "newest first",
@@ -11626,6 +11642,9 @@ const docTemplate = `{
                 },
                 "title": {
                     "type": "string"
+                },
+                "wac": {
+                    "type": "boolean"
                 }
             }
         },

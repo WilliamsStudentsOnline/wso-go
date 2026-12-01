@@ -203,7 +203,8 @@ func RunBackfill(db *gorm.DB, log *zap.SugaredLogger, opts Options) (*Report, er
 			report.ByMethod[res.Method]++
 		}
 
-		if !opts.DryRun && (res.Status == MatchExactListing || res.Status == MatchDisambiguated) {
+		newSection := res.Status == MatchAlreadyLinked && surveys[i].CourseOfferingID == nil && res.CourseOfferingID != nil
+		if !opts.DryRun && (res.Status == MatchExactListing || res.Status == MatchDisambiguated || newSection) {
 			updates := map[string]interface{}{
 				"course_canonical_id": res.CourseCanonicalID,
 			}
@@ -257,6 +258,10 @@ func matchSurvey(db *gorm.DB, survey *models.FactrakSurvey, aliases map[string]s
 		res.Status = MatchAlreadyLinked
 		res.CourseCanonicalID = survey.CourseCanonicalID
 		res.CourseOfferingID = survey.CourseOfferingID
+		if res.CourseOfferingID == nil && survey.SemesterSeason != nil && survey.SemesterYear != nil &&
+			survey.CourseLinkVerificationSource == models.CourseLinkVerificationSourceConfirmed {
+			res.CourseOfferingID = findOfferingID(db, *survey.CourseCanonicalID, survey.ProfessorID, survey.SemesterSeason, survey.SemesterYear)
+		}
 		return res
 	}
 
@@ -466,19 +471,14 @@ func matchByProfessorNumber(db *gorm.DB, numbers []int, professorID uint, season
 		return nil, nil
 	}
 	canonicalID := hits[0].CourseCanonicalID
-	offerings := map[uint]struct{}{}
+	var ids []uint
 	for _, h := range hits {
 		if h.CourseCanonicalID != canonicalID {
 			return nil, nil
 		}
-		offerings[h.CourseOfferingID] = struct{}{}
+		ids = append(ids, h.CourseOfferingID)
 	}
-	var offeringID *uint
-	if len(offerings) == 1 {
-		o := hits[0].CourseOfferingID
-		offeringID = &o
-	}
-	return &canonicalID, offeringID
+	return &canonicalID, mainOfferingID(db, ids)
 }
 
 // courses valid in survey's year (any year if none)
@@ -554,10 +554,12 @@ func disambiguate(db *gorm.DB, candidates []uint, professorID uint, season *stri
 		return nil
 	}
 
+	termHits := false
 	if season != nil && year != nil {
 		if err := addHits(true); err != nil {
 			return nil, nil, err.Error()
 		}
+		termHits = len(hits) > 0
 	}
 	if len(hits) == 0 && anyTermFallback {
 		if err := addHits(false); err != nil {
@@ -568,15 +570,17 @@ func disambiguate(db *gorm.DB, candidates []uint, professorID uint, season *stri
 		return nil, nil, "no offering with this professor among candidates"
 	}
 
-	canonSet := map[uint]uint{}
+	canonSet := map[uint][]uint{}
 	for _, h := range hits {
-		if _, ok := canonSet[h.CourseCanonicalID]; !ok {
-			canonSet[h.CourseCanonicalID] = h.CourseOfferingID
-		}
+		canonSet[h.CourseCanonicalID] = append(canonSet[h.CourseCanonicalID], h.CourseOfferingID)
 	}
 	if len(canonSet) == 1 {
-		for cid, oid := range canonSet {
-			return &cid, &oid, "professor∩offering"
+		for cid, oids := range canonSet {
+			// section only when term is known
+			if !termHits {
+				return &cid, nil, "professor∩offering"
+			}
+			return &cid, mainOfferingID(db, oids), "professor∩offering"
 		}
 	}
 	return nil, nil, "ambiguous"
@@ -589,17 +593,56 @@ func findOfferingID(db *gorm.DB, canonicalID, professorID uint, season *string, 
 		Where("course_offerings.deleted_at IS NULL").
 		Where("course_offerings.course_canonical_id = ?", canonicalID).
 		Where("course_offering_instructors.user_id = ?", professorID)
+	termKnown := false
 	if season != nil && year != nil {
 		if y, term, ok := CatalogYearTerm(*season, *year); ok {
 			q = q.Where("course_offerings.year = ? AND course_offerings.term = ?", y, term)
+			termKnown = true
 		}
 	}
 	var ids []uint
-	if err := q.Pluck("course_offerings.id", &ids).Error; err != nil || len(ids) != 1 {
+	if err := q.Pluck("course_offerings.id", &ids).Error; err != nil {
 		return nil
 	}
-	id := ids[0]
-	return &id
+	if !termKnown {
+		if len(ids) != 1 {
+			return nil
+		}
+		return &ids[0]
+	}
+	return mainOfferingID(db, ids)
+}
+
+// sole section or sole non-lab section (cross-listed copies count once)
+func mainOfferingID(db *gorm.DB, ids []uint) *uint {
+	if len(ids) == 0 {
+		return nil
+	}
+	var rows []struct {
+		ID  uint
+		Lab bool
+	}
+	err := db.Table("course_offerings").
+		Select("MIN(id) AS id, MAX(COALESCE(component, '') = 'LAB') AS lab").
+		Where("id IN (?)", ids).
+		Group("course_in_semester_id, strm, section, COALESCE(component, '')").
+		Order("id").Scan(&rows).Error
+	if err != nil {
+		return nil
+	}
+	if len(rows) == 1 {
+		return &rows[0].ID
+	}
+	var main []uint
+	for _, r := range rows {
+		if !r.Lab {
+			main = append(main, r.ID)
+		}
+	}
+	if len(main) != 1 {
+		return nil
+	}
+	return &main[0]
 }
 
 func WriteReportJSON(w io.Writer, report *Report) error {
