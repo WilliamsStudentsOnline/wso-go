@@ -32,8 +32,14 @@ func NewStudentModel(db *gorm.DB, log *zap.SugaredLogger) *StudentModel {
 }
 
 // Given a user, update its survey deficit. Run this every semester and put however many needed.
-// We require 2 surveys this semester in order to access it.
+// We require 2 surveys this semester in order to access it, unless exempted.
 func (m *StudentModel) UpdateFactrakSurveyDeficit(user *User) (err error) {
+	// Callers may pass only an ID
+	var student User
+	if err = m.DB.Select("id, class_year, on_campus_semesters").First(&student, user.ID).Error; err != nil {
+		return
+	}
+
 	// Count written surveys
 	fsM := NewFactrakSurveyModel(m.DB, m.log)
 	surveyCount, err := fsM.CountSurveysByUser(user.ID)
@@ -43,15 +49,22 @@ func (m *StudentModel) UpdateFactrakSurveyDeficit(user *User) (err error) {
 
 	var deficit int
 
-	if surveyCount >= user.Student().surveyThreshold() {
+	if surveyCount >= student.Student().surveyThreshold() {
 		deficit = 0
 	} else {
-		surveysThisSem, err := fsM.CountSurveysThisSemesterByUser(user.ID, m.Clock.Now())
+		// Approved exemption request for this semester
+		exempt, err := NewFactrakDeficitExemptionModel(m.DB, m.log).HasApprovedExemption(user.ID, m.Clock.Now())
 		if err != nil {
 			return err
 		}
+		if !exempt {
+			surveysThisSem, err := fsM.CountSurveysThisSemesterByUser(user.ID, m.Clock.Now())
+			if err != nil {
+				return err
+			}
 
-		deficit = 2 - surveysThisSem
+			deficit = 2 - surveysThisSem
+		}
 	}
 
 	// Minimum 0 deficit

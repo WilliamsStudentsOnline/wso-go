@@ -50,9 +50,10 @@ func init() {
 			{Name: "config", Type: ParamString, Default: defaultConfig},
 			{Name: "console", Type: ParamBool, Default: "true"},
 		},
-		Schedule: &Schedule{OnCalendar: "*-02,09-01 00:00:00"},
+		// after update-on-campus-semesters
+		Schedule: &Schedule{OnCalendar: "*-03,10-01 01:00:00"},
 		Requires: needsMariaDB,
-		After:    needsMariaDB,
+		After:    append([]string{"wso-job-update-on-campus-semesters.service"}, needsMariaDB...),
 	})
 	mustRegister(Job{
 		Name:        "update-all-users-from-ldap",
@@ -150,13 +151,13 @@ func init() {
 	})
 	mustRegister(Job{
 		Name:        "update-on-campus-semesters",
-		Description: "increment on-campus semester counters (Feb & Sep)",
+		Description: "increment on-campus semester counters (Mar & Oct)",
 		Binary:      InstallDir + "/job-update-on-campus-semesters_linux",
 		Params: []Param{
 			{Name: "config", Type: ParamString, Default: defaultConfig},
 			{Name: "console", Type: ParamBool, Default: "true"},
 		},
-		Schedule: &Schedule{OnCalendar: "*-02,09-01 00:00:00"},
+		Schedule: &Schedule{OnCalendar: "*-03,10-01 00:00:00"},
 		Requires: needsMariaDB,
 		After:    needsMariaDB,
 	})
