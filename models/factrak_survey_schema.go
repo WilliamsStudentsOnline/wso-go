@@ -14,6 +14,15 @@ const (
 	FactrakSurveySemesterSeasonSpring      = "spring"
 )
 
+// most to least sure
+const (
+	CourseLinkVerificationSourceAuthorConfirmed = "author_confirmed" // set by the author
+	CourseLinkVerificationSourceVerified        = "verified"         // term and professor matched
+	CourseLinkVerificationSourceConfirmed       = "confirmed"        // professor taught the course
+	CourseLinkVerificationSourceHistorical      = "historical"       // professor predates the catalog
+	CourseLinkVerificationSourceMismatch        = "mismatch"         // professor never taught the course
+)
+
 // FactrakSurvey Schema
 type FactrakSurvey struct {
 	BaseSchema
@@ -29,6 +38,13 @@ type FactrakSurvey struct {
 	// Belongs to course
 	CourseID uint    `gorm:"index:index_factrak_surveys_on_course_id;not null" json:"courseID"`
 	Course   *Course `json:"course,omitempty"`
+
+	CourseCanonicalID            *uint            `gorm:"index:index_factrak_surveys_on_course_canonical_id" json:"canonicalCourseID,omitempty"`
+	CourseCanonical              *CourseCanonical `json:"canonicalCourse,omitempty"`
+	CourseOfferingID             *uint            `gorm:"index:index_factrak_surveys_on_course_offering_id" json:"offeringID,omitempty"`
+	CourseOffering               *CourseOffering  `json:"offering,omitempty"`
+	UserCourseID                 *uint            `gorm:"index:index_factrak_surveys_on_user_course_id" json:"userCourseID,omitempty"`
+	CourseLinkVerificationSource string           `gorm:"size:32;index:index_factrak_surveys_on_course_link_verification_source" json:"courseLinkVerificationSource,omitempty" enums:",author_confirmed,verified,confirmed,historical,mismatch"`
 
 	WouldRecommendCourse *bool   `json:"wouldRecommendCourse"`
 	CourseWorkload       *int    `json:"courseWorkload"`
