@@ -206,6 +206,8 @@ func TestSearchCourses(t *testing.T) {
 			assert.Equal("100136", results[0].CrseID)
 			assert.Len(results[0].Terms, 2)
 			assert.Equal("Fall 2026", results[0].LastOffered.Label)
+			assert.True(results[0].Div3)
+			assert.True(results[0].QFR)
 		}
 	}
 
