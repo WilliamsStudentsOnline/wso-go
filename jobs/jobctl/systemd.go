@@ -43,7 +43,7 @@ func (s *Systemd) StartJobRun(j registry.Job, runID uint, args []string) (unitNa
 	recordFinish := []string{JobctlBinary, "record-finish", "-config", DefaultConfigPath}
 	props := []dbus.Property{
 		dbus.PropDescription(fmt.Sprintf("WSO job run %d (%s)", runID, j.Name)),
-		dbus.PropType("oneshot"),
+		dbus.PropType("simple"),
 		dbus.PropExecStart(exec, false),
 		propExecCmds("ExecStartPre", recordStart, true),
 		propExecCmds("ExecStopPost", recordFinish, false),
