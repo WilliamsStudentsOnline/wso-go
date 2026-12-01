@@ -258,7 +258,8 @@ func matchSurvey(db *gorm.DB, survey *models.FactrakSurvey, aliases map[string]s
 		res.Status = MatchAlreadyLinked
 		res.CourseCanonicalID = survey.CourseCanonicalID
 		res.CourseOfferingID = survey.CourseOfferingID
-		if res.CourseOfferingID == nil && survey.SemesterSeason != nil && survey.SemesterYear != nil {
+		if res.CourseOfferingID == nil && survey.SemesterSeason != nil && survey.SemesterYear != nil &&
+			survey.CourseLinkVerificationSource == models.CourseLinkVerificationSourceConfirmed {
 			res.CourseOfferingID = findOfferingID(db, *survey.CourseCanonicalID, survey.ProfessorID, survey.SemesterSeason, survey.SemesterYear)
 		}
 		return res
@@ -592,37 +593,53 @@ func findOfferingID(db *gorm.DB, canonicalID, professorID uint, season *string, 
 		Where("course_offerings.deleted_at IS NULL").
 		Where("course_offerings.course_canonical_id = ?", canonicalID).
 		Where("course_offering_instructors.user_id = ?", professorID)
+	termKnown := false
 	if season != nil && year != nil {
 		if y, term, ok := CatalogYearTerm(*season, *year); ok {
 			q = q.Where("course_offerings.year = ? AND course_offerings.term = ?", y, term)
+			termKnown = true
 		}
 	}
 	var ids []uint
 	if err := q.Pluck("course_offerings.id", &ids).Error; err != nil {
 		return nil
 	}
+	if !termKnown {
+		if len(ids) != 1 {
+			return nil
+		}
+		return &ids[0]
+	}
 	return mainOfferingID(db, ids)
 }
 
-// sole section or sole non-lab section
+// sole section or sole non-lab section (cross-listed copies count once)
 func mainOfferingID(db *gorm.DB, ids []uint) *uint {
-	seen := map[uint]bool{}
-	var unique []uint
-	for _, id := range ids {
-		if !seen[id] {
-			seen[id] = true
-			unique = append(unique, id)
-		}
-	}
-	if len(unique) == 1 {
-		return &unique[0]
-	}
-	if len(unique) == 0 {
+	if len(ids) == 0 {
 		return nil
 	}
+	var rows []struct {
+		ID  uint
+		Lab bool
+	}
+	err := db.Table("course_offerings").
+		Select("MIN(id) AS id, MAX(COALESCE(component, '') = 'LAB') AS lab").
+		Where("id IN (?)", ids).
+		Group("course_in_semester_id, strm, section, COALESCE(component, '')").
+		Order("id").Scan(&rows).Error
+	if err != nil {
+		return nil
+	}
+	if len(rows) == 1 {
+		return &rows[0].ID
+	}
 	var main []uint
-	if err := db.Table("course_offerings").Where("id IN (?) AND component <> ?", unique, "LAB").
-		Pluck("id", &main).Error; err != nil || len(main) != 1 {
+	for _, r := range rows {
+		if !r.Lab {
+			main = append(main, r.ID)
+		}
+	}
+	if len(main) != 1 {
 		return nil
 	}
 	return &main[0]

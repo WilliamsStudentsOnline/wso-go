@@ -65,13 +65,16 @@ JOIN user_courses uc ON uc.user_id = fs.user_id AND uc.course_in_semester_id = o
 
 	seasons := []interface{}{models.FactrakSurveySemesterSeasonFall, models.FactrakSurveySemesterSeasonWinterStudy, models.FactrakSurveySemesterSeasonSpring}
 
-	// entries without section from confirmed reviews with catalog term
+	// entries without section from confirmed reviews (prof taught that term)
 	res = tx.Exec(`INSERT INTO user_courses (created_at, updated_at, user_id, course_canonical_id, course_in_semester_id, hidden)
 SELECT UTC_TIMESTAMP(), UTC_TIMESTAMP(), fs.user_id, cis.course_canonical_id, cis.id, 0
 FROM factrak_surveys fs
 JOIN course_in_semesters cis ON cis.course_canonical_id = fs.course_canonical_id AND cis.deleted_at IS NULL
   AND cis.strm = `+surveyStrm+`
-WHERE fs.deleted_at IS NULL AND fs.course_link_verification_source = ?
+WHERE fs.deleted_at IS NULL AND fs.course_link_verification_source = ? AND fs.user_course_id IS NULL
+  AND EXISTS (SELECT 1 FROM course_offerings o
+    JOIN course_offering_instructors oi ON oi.course_offering_id = o.id AND oi.deleted_at IS NULL
+    WHERE o.course_in_semester_id = cis.id AND o.deleted_at IS NULL AND oi.user_id = fs.professor_id)
   AND NOT EXISTS (SELECT 1 FROM user_courses uc WHERE uc.user_id = fs.user_id AND uc.course_in_semester_id = cis.id)
 GROUP BY fs.user_id, cis.course_canonical_id, cis.id`, append(seasons, models.CourseLinkVerificationSourceConfirmed)...)
 	if res.Error != nil {
