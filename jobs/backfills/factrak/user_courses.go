@@ -10,6 +10,12 @@ const (
 	trustedSurveySections = `FROM factrak_surveys fs
 JOIN course_offerings o ON o.id = fs.course_offering_id AND o.deleted_at IS NULL AND o.course_in_semester_id IS NOT NULL`
 	trustedSurveyWhere = `WHERE fs.deleted_at IS NULL AND fs.course_link_verification_source IN (?, ?)`
+	// args: fall, winter, spring seasons
+	surveyStrm = `CASE fs.semester_season
+        WHEN ? THEN 1000 + MOD(fs.semester_year + 1, 100) * 10 + 1
+        WHEN ? THEN 1000 + MOD(fs.semester_year, 100) * 10 + 2
+        WHEN ? THEN 1000 + MOD(fs.semester_year, 100) * 10 + 3
+      END`
 )
 
 // add-only, keeps user edits on rerun
@@ -57,6 +63,22 @@ JOIN user_courses uc ON uc.user_id = fs.user_id AND uc.course_in_semester_id = o
 	}
 	sections = res.RowsAffected
 
+	seasons := []interface{}{models.FactrakSurveySemesterSeasonFall, models.FactrakSurveySemesterSeasonWinterStudy, models.FactrakSurveySemesterSeasonSpring}
+
+	// entries without section from confirmed reviews with catalog term
+	res = tx.Exec(`INSERT INTO user_courses (created_at, updated_at, user_id, course_canonical_id, course_in_semester_id, hidden)
+SELECT UTC_TIMESTAMP(), UTC_TIMESTAMP(), fs.user_id, cis.course_canonical_id, cis.id, 0
+FROM factrak_surveys fs
+JOIN course_in_semesters cis ON cis.course_canonical_id = fs.course_canonical_id AND cis.deleted_at IS NULL
+  AND cis.strm = `+surveyStrm+`
+WHERE fs.deleted_at IS NULL AND fs.course_link_verification_source = ?
+  AND NOT EXISTS (SELECT 1 FROM user_courses uc WHERE uc.user_id = fs.user_id AND uc.course_in_semester_id = cis.id)
+GROUP BY fs.user_id, cis.course_canonical_id, cis.id`, append(seasons, models.CourseLinkVerificationSourceConfirmed)...)
+	if res.Error != nil {
+		return 0, 0, res.Error
+	}
+	courses += res.RowsAffected
+
 	// link reviews to entries (same term first)
 	res = tx.Exec(`UPDATE factrak_surveys fs SET fs.user_course_id = (
   SELECT uc.id FROM user_courses uc
@@ -64,15 +86,11 @@ JOIN user_courses uc ON uc.user_id = fs.user_id AND uc.course_in_semester_id = o
   WHERE uc.user_id = fs.user_id AND uc.course_canonical_id = fs.course_canonical_id
   ORDER BY cis.strm = COALESCE(
       (SELECT o.strm FROM course_offerings o WHERE o.id = fs.course_offering_id),
-      CASE fs.semester_season
-        WHEN ? THEN 1000 + MOD(fs.semester_year + 1, 100) * 10 + 1
-        WHEN ? THEN 1000 + MOD(fs.semester_year, 100) * 10 + 2
-        WHEN ? THEN 1000 + MOD(fs.semester_year, 100) * 10 + 3
-      END) DESC, cis.strm DESC, uc.id DESC
+      `+surveyStrm+`) DESC, cis.strm DESC, uc.id DESC
   LIMIT 1)
 WHERE fs.user_course_id IS NULL AND fs.course_canonical_id IS NOT NULL AND fs.deleted_at IS NULL
   AND EXISTS (SELECT 1 FROM user_courses uc WHERE uc.user_id = fs.user_id AND uc.course_canonical_id = fs.course_canonical_id)`,
-		models.FactrakSurveySemesterSeasonFall, models.FactrakSurveySemesterSeasonWinterStudy, models.FactrakSurveySemesterSeasonSpring)
+		seasons...)
 	if res.Error != nil {
 		return 0, 0, res.Error
 	}
