@@ -7847,6 +7847,38 @@ const docTemplate = `{
                 }
             }
         },
+        "/factrak/deficit/exemptions/current": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Whether you have an open request this semester",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "factrak"
+                ],
+                "summary": "Get your deficit exemption request",
+                "operationId": "getCurrentDeficitExemption",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/factrak.DeficitExemptionStatusResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/factrak/departments": {
             "get": {
                 "security": [
@@ -12631,6 +12663,15 @@ const docTemplate = `{
                 },
                 "semesterYear": {
                     "type": "integer"
+                }
+            }
+        },
+        "factrak.DeficitExemptionStatusResponse": {
+            "type": "object",
+            "properties": {
+                "requested": {
+                    "description": "pending or approved this semester",
+                    "type": "boolean"
                 }
             }
         },

@@ -57,10 +57,7 @@ func sectionRef(o *models.CourseOffering, crseID, title string) ReviewSectionRef
 	if r.Title == "" {
 		r.Title = o.Title
 	}
-	r.Meetings = make([]MeetingResponse, 0, len(o.Meetings))
-	for _, m := range o.Meetings {
-		r.Meetings = append(r.Meetings, MeetingResponse{Days: m.Days, Start: m.Start, End: m.End, Facility: m.Facility})
-	}
+	r.Meetings = weeklyMeetings(o.Meetings)
 	return r
 }
 

@@ -1313,6 +1313,12 @@ definitions:
       semesterYear:
         type: integer
     type: object
+  factrak.DeficitExemptionStatusResponse:
+    properties:
+      requested:
+        description: pending or approved this semester
+        type: boolean
+    type: object
   factrak.SurveyCreateParams:
     properties:
       approachability:
@@ -8735,6 +8741,26 @@ paths:
       security:
       - Bearer: []
       summary: Request a survey deficit exemption
+      tags:
+      - factrak
+  /factrak/deficit/exemptions/current:
+    get:
+      description: Whether you have an open request this semester
+      operationId: getCurrentDeficitExemption
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/factrak.DeficitExemptionStatusResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: Get your deficit exemption request
       tags:
       - factrak
   /factrak/departments:
