@@ -24,6 +24,28 @@ type DeficitExemptionCreatedResponse struct {
 	SemesterYear   int    `json:"semesterYear"`
 }
 
+type DeficitExemptionStatusResponse struct {
+	Requested bool `json:"requested"` // pending or approved this semester
+}
+
+// @Summary Get your deficit exemption request
+// @Description Whether you have an open request this semester
+// @ID getCurrentDeficitExemption
+// @Tags factrak
+// @Produce json
+// @Success 200 {object} factrak.DeficitExemptionStatusResponse
+// @Failure 500 {object} services.BaseErrorResponse
+// @Security Bearer
+// @Router /factrak/deficit/exemptions/current [get]
+func (t *Controller) GetCurrentDeficitExemption(c *gin.Context) {
+	open, err := t.exemptionModel.HasOpenExemption(services.GetUserID(c), time.Now())
+	if err != nil {
+		t.RespondError(c, err)
+		return
+	}
+	t.RespondOK(c, DeficitExemptionStatusResponse{Requested: open})
+}
+
 // @Summary Request a survey deficit exemption
 // @Description ask to be excused from this semester's Factrak survey requirement; a moderator approves or rejects it
 // @ID createDeficitExemption

@@ -264,12 +264,9 @@ func sectionResponses(offerings []*models.CourseOffering) []SectionResponse {
 			Consent:            o.Consent,
 			EnrollmentLimit:    o.EnrollmentLimit,
 			ExpectedEnrollment: o.ExpectedEnrollment,
-			Meetings:           make([]MeetingResponse, 0, len(o.Meetings)),
 			Instructors:        instructorResponses(o.Instructors),
 		}
-		for _, m := range o.Meetings {
-			s.Meetings = append(s.Meetings, MeetingResponse{Days: m.Days, Start: m.Start, End: m.End, Facility: m.Facility})
-		}
+		s.Meetings = weeklyMeetings(o.Meetings)
 		out = append(out, s)
 	}
 	return out
@@ -460,4 +457,16 @@ func termNameOfStrm(strm int) string {
 	default:
 		return ""
 	}
+}
+
+// skips one-time organizational meetings (e.g. "RORG")
+func weeklyMeetings(meetings []*models.CourseOfferingMeeting) []MeetingResponse {
+	out := make([]MeetingResponse, 0, len(meetings))
+	for _, m := range meetings {
+		if strings.Contains(strings.ToUpper(m.Days), "ORG") {
+			continue
+		}
+		out = append(out, MeetingResponse{Days: m.Days, Start: m.Start, End: m.End, Facility: m.Facility})
+	}
+	return out
 }

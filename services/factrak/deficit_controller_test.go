@@ -47,10 +47,21 @@ func TestController_CreateDeficitExemption(t *testing.T) {
 		return &lib.APIError{Code: resp.Error.ErrorCode, HTTPCode: w.Code}
 	}
 
+	requested := func() bool {
+		w, err := utils.DoHTTPReq(router, http.MethodGet, "/deficit/exemptions/current", nil)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, w.Code)
+		var status DeficitExemptionStatusResponse
+		require.NoError(t, json.Unmarshal(utils.GetHTTPDataResp(assert, w.Body.Bytes()).Data, &status))
+		return status.Requested
+	}
+	assert.False(requested())
+
 	assert.Equal(lib.ErrorDeficitExemptionReasonInvalid.Code, post("   ").Code)
 	assert.Equal(lib.ErrorDeficitExemptionReasonInvalid.Code, post(strings.Repeat("a", 1001)).Code)
 
 	assert.Nil(post("  studying abroad  "))
+	assert.True(requested())
 
 	var exemption models.FactrakDeficitExemption
 	require.NoError(t, db.Where("user_id = ?", student.ID).First(&exemption).Error)

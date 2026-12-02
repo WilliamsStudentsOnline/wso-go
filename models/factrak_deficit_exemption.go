@@ -59,6 +59,17 @@ func (m *FactrakDeficitExemptionModel) HasApprovedExemption(userID uint, now tim
 	return count > 0, err
 }
 
+// pending or approved for the window containing now
+func (m *FactrakDeficitExemptionModel) HasOpenExemption(userID uint, now time.Time) (bool, error) {
+	season, year := FactrakDeficitSemester(now)
+	var count int
+	err := m.DB.Model(&FactrakDeficitExemption{}).
+		Where("user_id = ? AND semester_season = ? AND semester_year = ? AND status IN (?)", userID, season, year,
+			[]FactrakDeficitExemptionStatus{FactrakDeficitExemptionStatusPending, FactrakDeficitExemptionStatusApproved}).
+		Count(&count).Error
+	return count > 0, err
+}
+
 // pending request plus moderator task
 // ErrFactrakDeficitExemptionExists if one is pending or approved
 func (m *FactrakDeficitExemptionModel) CreateExemptionRequest(userID uint, reason string, now time.Time) (*FactrakDeficitExemption, error) {

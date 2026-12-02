@@ -127,5 +127,5 @@ func GetWCFMCacheKey(name string) string {
 
 // bumped when the term's catalog changes
 func GetCourseTermCatalogKey(strm int, withDescription bool, version int64) string {
-	return "courses:term:" + strconv.Itoa(strm) + ":desc=" + strconv.FormatBool(withDescription) + ":v" + strconv.FormatInt(version, 10)
+	return "courses:term2:" + strconv.Itoa(strm) + ":desc=" + strconv.FormatBool(withDescription) + ":v" + strconv.FormatInt(version, 10)
 }
