@@ -85,3 +85,77 @@ func TestUpdateSkipsWithoutFailing(t *testing.T) {
 	_, err := os.Stat(filepath.Join(dir, "2026-11-20.json"))
 	assert.NoError(t, err)
 }
+
+func TestUpdateDayNamesFileByRequestedDate(t *testing.T) {
+	feed, err := os.ReadFile("testdata/feed.json")
+	require.NoError(t, err)
+	var gotDate string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotDate = r.URL.Query().Get("start_date")
+		_, _ = w.Write(feed)
+	}))
+	defer srv.Close()
+
+	dir := t.TempDir()
+	require.NoError(t, UpdateDay(srv.Client(), srv.URL, dir, "2026-11-25", testNow))
+	assert.Equal(t, "2026-11-25", gotDate)
+
+	b, err := os.ReadFile(filepath.Join(dir, "2026-11-25.json"))
+	require.NoError(t, err)
+	var out Export
+	require.NoError(t, json.Unmarshal(b, &out))
+	assert.Equal(t, "2026-11-25", out.Date)
+	assert.Len(t, out.Categories, 8)
+}
+
+func TestUpdateDayKeepsMessagesOverEmptyOrBadResponse(t *testing.T) {
+	feed, err := os.ReadFile("testdata/feed.json")
+	require.NoError(t, err)
+	body := feed
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write(body)
+	}))
+	defer srv.Close()
+
+	dir := t.TempDir()
+	dest := filepath.Join(dir, "2026-11-25.json")
+	require.NoError(t, UpdateDay(srv.Client(), srv.URL, dir, "2026-11-25", testNow))
+	before, err := os.ReadFile(dest)
+	require.NoError(t, err)
+
+	body = []byte("[]")
+	require.NoError(t, UpdateDay(srv.Client(), srv.URL, dir, "2026-11-25", testNow))
+	// upstream outages answer 200 with an HTML "sorry" page
+	body = []byte(`<head><body> This object may be found <a HREF="https://sorry.williams.edu/www/">here</a> </body>`)
+	assert.Error(t, UpdateDay(srv.Client(), srv.URL, dir, "2026-11-25", testNow))
+
+	after, err := os.ReadFile(dest)
+	require.NoError(t, err)
+	assert.Equal(t, before, after)
+
+	// an empty day with nothing saved yet is still written
+	body = []byte("[]")
+	require.NoError(t, UpdateDay(srv.Client(), srv.URL, dir, "2026-11-29", testNow))
+	_, err = os.Stat(filepath.Join(dir, "2026-11-29.json"))
+	assert.NoError(t, err)
+}
+
+func TestUpdateRangeContinuesPastFailures(t *testing.T) {
+	var dates []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		d := r.URL.Query().Get("start_date")
+		dates = append(dates, d)
+		if d == "2026-11-26" {
+			http.Error(w, "boom", http.StatusInternalServerError)
+			return
+		}
+		_, _ = w.Write([]byte("[]"))
+	}))
+	defer srv.Close()
+
+	from := time.Date(2026, 11, 25, 0, 0, 0, 0, time.UTC)
+	errs := UpdateRange(srv.Client(), srv.URL, t.TempDir(), from, from.AddDate(0, 0, 2), 0, testNow)
+	assert.Equal(t, []string{"2026-11-25", "2026-11-26", "2026-11-27"}, dates)
+	require.Len(t, errs, 1)
+	assert.Contains(t, errs[0].Error(), "2026-11-26")
+}
