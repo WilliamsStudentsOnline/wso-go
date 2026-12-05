@@ -2,10 +2,10 @@ package api
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"time"
-	"fmt"
 )
 
 func NewHTTPClient(timeout time.Duration) *http.Client {
@@ -26,7 +26,7 @@ func DoGet(client *http.Client, url string) ([]byte, error) {
 
 	req.Header.Set("User-Agent", "wso")
 
-	resp, err :=  client.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -40,4 +40,3 @@ func DoGet(client *http.Client, url string) ([]byte, error) {
 	return io.ReadAll(resp.Body)
 
 }
-

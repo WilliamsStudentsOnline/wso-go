@@ -34,15 +34,15 @@ func main() {
 			Action: genUnits,
 		},
 		{
-			Name:  "record-start",
-			Usage: "mark a job run as started",
-			Flags: configFlag(),
+			Name:   "record-start",
+			Usage:  "mark a job run as started",
+			Flags:  configFlag(),
 			Action: recordStart,
 		},
 		{
-			Name:  "record-finish",
-			Usage: "mark a job run as finished and copy logs",
-			Flags: configFlag(),
+			Name:   "record-finish",
+			Usage:  "mark a job run as finished and copy logs",
+			Flags:  configFlag(),
 			Action: recordFinish,
 		},
 		{
@@ -62,9 +62,9 @@ func main() {
 			Action: runJob,
 		},
 		{
-			Name:  "dispatch",
-			Usage: "start pending runs",
-			Flags: configFlag(),
+			Name:   "dispatch",
+			Usage:  "start pending runs",
+			Flags:  configFlag(),
 			Action: dispatch,
 		},
 		{

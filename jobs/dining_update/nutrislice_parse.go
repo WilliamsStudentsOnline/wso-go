@@ -21,9 +21,8 @@ var (
 		"MP Lettuce Area":    true,
 		"MP Salad Dressings": true,
 		"Daily Salad":        true,
-		"":        true, // idk why this would ever be the case but who knows
+		"":                   true, // idk why this would ever be the case but who knows
 	}
-
 )
 
 type MealHoursMap map[string]Hours
@@ -33,24 +32,24 @@ type NutriScliceWeeklyMenuResponse struct {
 }
 
 type NutriSliceDayData struct {
-	Date      string     `json:"date"`
+	Date      string               `json:"date"`
 	MenuItems []NutrisliceMenuItem `json:"menu_items"`
 }
 
 type NutrisliceMenuItem struct {
-	IsSectionTitle  bool     `json:"is_section_title"`
-	IsStationHeader bool     `json:"is_station_header"`
-	BlankLine       bool     `json:"blank_line"`
-	Text            string   `json:"text"`
-	Category        string   `json:"category"`
-	Food            *NutrisliceFood    `json:"food"`
-	StationFoodTags []string `json:"station_food_tags"`
+	IsSectionTitle  bool            `json:"is_section_title"`
+	IsStationHeader bool            `json:"is_station_header"`
+	BlankLine       bool            `json:"blank_line"`
+	Text            string          `json:"text"`
+	Category        string          `json:"category"`
+	Food            *NutrisliceFood `json:"food"`
+	StationFoodTags []string        `json:"station_food_tags"`
 }
 
 type NutrisliceFood struct {
-	Name string `json:"name"`
+	Name  string          `json:"name"`
 	Icons NutrisliceIcons `json:"icons"`
-	ID int						`json:"id"`
+	ID    int             `json:"id"`
 }
 
 type NutrisliceIcons struct {
@@ -60,7 +59,6 @@ type NutrisliceIcons struct {
 type NutrisliceFoodIcon struct {
 	SyncedName string `json:"synced_name"`
 }
-
 
 func parseFoodItem(nutrisliceFood *NutrisliceFood) *Food {
 	foodName := strings.TrimSpace(nutrisliceFood.Name)
@@ -88,7 +86,6 @@ func parseFoodItem(nutrisliceFood *NutrisliceFood) *Food {
 
 	return parsedFood
 }
-
 
 // ParseWeeklyMenuToMeals parses a weekly menu JSON response and returns meals for all available dates
 // Returns a map of date string (YYYY-MM-DD) -> ParsedMeal
@@ -149,8 +146,8 @@ func parseWeeklyMenuToMeals(jsonData []byte, mealName string, vendorHours map[st
 						Items: []*Food{},
 					}
 					meal.Courses[courseName] = currentCourse
-				}				
-			} else if (item.Food != nil && item.Food.Name != "" && currentCourse != nil) {
+				}
+			} else if item.Food != nil && item.Food.Name != "" && currentCourse != nil {
 				if parsedFood := parseFoodItem(item.Food); parsedFood != nil {
 					currentCourse.Items = append(currentCourse.Items, parsedFood)
 				}

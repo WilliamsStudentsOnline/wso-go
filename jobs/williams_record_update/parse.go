@@ -32,7 +32,7 @@ func parseContent(content string) ([]ArticleBlock, error) {
 }
 
 type contentParser struct {
-	blocks []ArticleBlock
+	blocks  []ArticleBlock
 	pending []*html.Node
 }
 
