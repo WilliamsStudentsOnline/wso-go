@@ -125,7 +125,7 @@ func TestUpdateDayKeepsMessagesOverEmptyOrBadResponse(t *testing.T) {
 
 	body = []byte("[]")
 	require.NoError(t, UpdateDay(srv.Client(), srv.URL, dir, "2026-11-25", testNow))
-	// upstream outages answer 200 with an HTML "sorry" page
+	// outage page served with 200
 	body = []byte(`<head><body> This object may be found <a HREF="https://sorry.williams.edu/www/">here</a> </body>`)
 	assert.Error(t, UpdateDay(srv.Client(), srv.URL, dir, "2026-11-25", testNow))
 
@@ -133,7 +133,6 @@ func TestUpdateDayKeepsMessagesOverEmptyOrBadResponse(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, before, after)
 
-	// an empty day with nothing saved yet is still written
 	body = []byte("[]")
 	require.NoError(t, UpdateDay(srv.Client(), srv.URL, dir, "2026-11-29", testNow))
 	_, err = os.Stat(filepath.Join(dir, "2026-11-29.json"))

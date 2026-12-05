@@ -119,6 +119,9 @@ func init() {
 			{Name: "outdir", Type: ParamString, Default: "/opt/wso-go/static/mobile/daily_messages"},
 			{Name: "today", Type: ParamString, Default: "/opt/wso-go/static/mobile/daily_messages.json"},
 			{Name: "url", Type: ParamString},
+			{Name: "from", Type: ParamString, Description: "backfill start date YYYY-MM-DD"},
+			{Name: "to", Type: ParamString, Description: "backfill end date YYYY-MM-DD (default: from)"},
+			{Name: "ahead", Type: ParamString, Default: "3", Description: "upcoming days to write after today"},
 		},
 		Schedule: &Schedule{OnCalendar: "*:0/15"},
 	})

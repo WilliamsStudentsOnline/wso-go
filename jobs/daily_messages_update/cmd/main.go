@@ -72,7 +72,7 @@ func main() {
 		today := now.In(eastern)
 		tomorrow := time.Date(today.Year(), today.Month(), today.Day()+1, 0, 0, 0, 0, time.UTC)
 		time.Sleep(requestPause)
-		// upcoming days are best effort; today's file is what the timer must keep fresh
+		// look-ahead errors only log
 		for _, err := range daily_messages_update.UpdateRange(client, url, outDir, tomorrow, tomorrow.AddDate(0, 0, ahead-1), requestPause, now) {
 			log.Printf("Upcoming: %v", err)
 		}

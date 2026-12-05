@@ -55,7 +55,6 @@ func Update(client *http.Client, url, outDir, todayLink string, now time.Time) e
 	return nil
 }
 
-// UpdateDay writes the messages upstream lists for one specific date
 func UpdateDay(client *http.Client, feedURL, outDir, date string, now time.Time) error {
 	if _, err := time.Parse("2006-01-02", date); err != nil {
 		return fmt.Errorf("bad date %q: %w", date, err)
@@ -76,7 +75,7 @@ func UpdateDay(client *http.Client, feedURL, outDir, date string, now time.Time)
 	if err != nil {
 		return fmt.Errorf("normalize: %w", err)
 	}
-	// upstream already filtered to this date; multi-day messages carry other run dates too
+	// feedDate would pick other run dates of multi-day messages
 	out.Date = date
 
 	dest := filepath.Join(outDir, date+".json")
@@ -97,7 +96,6 @@ func UpdateDay(client *http.Client, feedURL, outDir, date string, now time.Time)
 	return nil
 }
 
-// UpdateRange runs UpdateDay for each date from..to (inclusive), pausing between requests
 func UpdateRange(client *http.Client, feedURL, outDir string, from, to time.Time, pause time.Duration, now time.Time) []error {
 	var errs []error
 	for d := from; !d.After(to); d = d.AddDate(0, 0, 1) {
