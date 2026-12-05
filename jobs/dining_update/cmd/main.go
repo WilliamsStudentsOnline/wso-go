@@ -3,10 +3,12 @@ package main
 import (
 	"flag"
 	"log"
+	"net/http"
 	"os"
 	"path/filepath"
 	"time"
 
+	"github.com/WilliamsStudentsOnline/wso-go/config"
 	"github.com/WilliamsStudentsOnline/wso-go/jobs/dining_update"
 )
 
@@ -16,12 +18,14 @@ func main() {
 	var vendorInfoPath string
 	var force bool
 	var dateStr string
+	var configPath string
 
 	flag.StringVar(&outDir, "outdir", "./menus", "directory to write YYYY-MM-DD.json menu files")
 	flag.StringVar(&todayLink, "today", "", "path to symlink for today's menu (optional)")
 	flag.StringVar(&vendorInfoPath, "vi", "", "path to vendor info YAML file (default: embedded)")
 	flag.BoolVar(&force, "force", false, "force refresh even if today's file already exists")
 	flag.StringVar(&dateStr, "date", "", "fetch week containing YYYY/MM/DD (default: today)")
+	flag.StringVar(&configPath, "config", "", "config file; enables wso-gpu summaries when gpu_url is set")
 
 	flag.Parse()
 
@@ -64,5 +68,25 @@ func main() {
 		}
 	}
 
+	if configPath != "" {
+		summarize(configPath, todayFile)
+	}
+
 	log.Println("Done.")
+}
+
+// best effort (retried hourly)
+func summarize(configPath, todayFile string) {
+	cfg, err := config.LoadConfig(configPath)
+	if err != nil {
+		log.Printf("Skipping summaries, config: %v", err)
+		return
+	}
+	if cfg.GPUURL == "" {
+		return
+	}
+	client := &http.Client{Timeout: 10 * time.Minute}
+	if err := dining_update.AddSummaries(client, cfg.GPUURL, cfg.Secrets.GPUToken, todayFile); err != nil {
+		log.Printf("Dining summaries failed: %v", err)
+	}
 }

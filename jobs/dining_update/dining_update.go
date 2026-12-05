@@ -37,6 +37,7 @@ type Meal struct {
 	Name    string             `json:"name"`
 	Hours   *Hours             `json:"hours"`
 	Courses map[string]*Course `json:"courses"`
+	Summary string             `json:"summary,omitempty"`
 }
 
 type Hours struct {

@@ -98,6 +98,9 @@ type Config struct {
 	/* Dining (for read, not write) */
 	DiningFile string `yaml:"dining_file" envconfig:"dining_file"`
 
+	/* wso-gpu (empty skips dining summaries) */
+	GPUURL string `yaml:"gpu_url" envconfig:"gpu_url"`
+
 	/* Goodrich */
 	GoodrichManagerUnixes []string `yaml:"goodrich_manager_unixes" envconfig:"goodrich_manager_unixes"`
 	// Use format: 2006-01-02
