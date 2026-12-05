@@ -108,6 +108,7 @@ func init() {
 			{Name: "today", Type: ParamString, Default: "/opt/wso-go/static/dining.json"},
 			{Name: "force", Type: ParamBool},
 			{Name: "date", Type: ParamString},
+			{Name: "config", Type: ParamString, Default: defaultConfig},
 		},
 		Schedule: &Schedule{OnCalendar: "*-*-* *:00:00"},
 	})
