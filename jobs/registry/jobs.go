@@ -126,6 +126,19 @@ func init() {
 		Schedule: &Schedule{OnCalendar: "*:0/15"},
 	})
 	mustRegister(Job{
+		Name:        "events-update",
+		Description: "normalize events.williams.edu events into dated JSON files",
+		Binary:      InstallDir + "/job-events-update_linux",
+		Params: []Param{
+			{Name: "outdir", Type: ParamString, Default: "/opt/wso-go/static/mobile/events"},
+			{Name: "url", Type: ParamString},
+			{Name: "days", Type: ParamString, Default: "60", Description: "days after today to rewrite"},
+			{Name: "from", Type: ParamString, Description: "backfill start date YYYY-MM-DD"},
+			{Name: "to", Type: ParamString, Description: "backfill end date YYYY-MM-DD (default: from)"},
+		},
+		Schedule: &Schedule{OnCalendar: "*:05"},
+	})
+	mustRegister(Job{
 		Name:        "library-hours-update",
 		Description: "refresh library hours JSON",
 		Binary:      InstallDir + "/job-library-hours-update_linux",
