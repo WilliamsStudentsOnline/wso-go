@@ -183,3 +183,16 @@ func TestBackfillChunksAndContinues(t *testing.T) {
 	_, err := os.Stat(filepath.Join(dir, "2026-10-15.json"))
 	assert.True(t, os.IsNotExist(err))
 }
+
+func TestNormalizeCategory(t *testing.T) {
+	raw := feed(
+		`{"ID": 1, "title": "talk", "terms": {"event_category": [{"slug": "academic", "name": "Academic/&#8203;Teaching/&#8203;Research"}]},
+			"meta": {"_EventStartDate": [{"value": "2026-12-02 16:00:00"}]}}`,
+		`{"ID": 2, "title": "walk", "terms": [], "meta": {"_EventStartDate": [{"value": "2026-12-02 17:00:00"}]}}`,
+	)
+	events, _, err := Normalize([]byte(raw))
+	require.NoError(t, err)
+	require.Len(t, events, 2)
+	assert.Equal(t, "Academic/Teaching/Research", events[0].Category)
+	assert.Equal(t, "", events[1].Category)
+}

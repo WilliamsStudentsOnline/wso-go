@@ -38,6 +38,7 @@ type Message struct {
 	Author        Author       `json:"author"`
 	Departments   []Department `json:"departments"`
 	Organizations string       `json:"organizations"`
+	Category      string       `json:"category"`
 	Event         *Event       `json:"event"`
 }
 
@@ -79,6 +80,7 @@ func NormalizeMessage(r RawMessage) Message {
 			Department: CleanText(string(r.LdapDepartment)),
 		},
 		Organizations: CleanText(string(r.Orgs)),
+		Category:      CleanText(string(r.Terms.Category)),
 		Audiences:     append([]string{}, r.Terms.Audience...),
 		RunDates:      []string{},
 		Departments:   []Department{},
