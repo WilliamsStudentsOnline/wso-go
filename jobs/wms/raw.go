@@ -80,6 +80,7 @@ func (m *looseMap) UnmarshalJSON(b []byte) error {
 
 type looseTerms struct {
 	Audience []string
+	Category string
 }
 
 func (t *looseTerms) UnmarshalJSON(b []byte) error {
@@ -89,20 +90,25 @@ func (t *looseTerms) UnmarshalJSON(b []byte) error {
 	}
 	var v struct {
 		Audience json.RawMessage `json:"daily_message_audience"`
+		Category json.RawMessage `json:"event_category"`
 	}
 	if err := json.Unmarshal(b, &v); err != nil {
 		return nil
 	}
 	var terms []struct {
 		Slug looseString `json:"slug"`
+		Name looseString `json:"name"`
 	}
-	if err := json.Unmarshal(v.Audience, &terms); err != nil {
-		return nil
-	}
-	for _, term := range terms {
-		if term.Slug != "" {
-			t.Audience = append(t.Audience, string(term.Slug))
+	if err := json.Unmarshal(v.Audience, &terms); err == nil {
+		for _, term := range terms {
+			if term.Slug != "" {
+				t.Audience = append(t.Audience, string(term.Slug))
+			}
 		}
+	}
+	terms = nil
+	if err := json.Unmarshal(v.Category, &terms); err == nil && len(terms) > 0 {
+		t.Category = string(terms[0].Name)
 	}
 	return nil
 }
