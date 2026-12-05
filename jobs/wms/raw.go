@@ -1,11 +1,11 @@
-package daily_messages_update
+package wms
 
 import (
 	"bytes"
 	"encoding/json"
 )
 
-type rawMessage struct {
+type RawMessage struct {
 	ID             looseInt        `json:"ID"`
 	Type           looseString     `json:"type"`
 	Title          looseString     `json:"title"`
@@ -28,7 +28,7 @@ type rawMessage struct {
 	Meta           looseMeta       `json:"meta"`
 }
 
-func isObject(b []byte) bool {
+func IsObject(b []byte) bool {
 	return bytes.HasPrefix(bytes.TrimSpace(b), []byte("{"))
 }
 
@@ -63,7 +63,7 @@ type looseMap map[string]string
 
 func (m *looseMap) UnmarshalJSON(b []byte) error {
 	*m = nil
-	if !isObject(b) {
+	if !IsObject(b) {
 		return nil
 	}
 	var v map[string]looseString
@@ -84,7 +84,7 @@ type looseTerms struct {
 
 func (t *looseTerms) UnmarshalJSON(b []byte) error {
 	*t = looseTerms{}
-	if !isObject(b) {
+	if !IsObject(b) {
 		return nil
 	}
 	var v struct {
@@ -111,7 +111,7 @@ type looseMeta map[string]string
 
 func (m *looseMeta) UnmarshalJSON(b []byte) error {
 	*m = nil
-	if !isObject(b) {
+	if !IsObject(b) {
 		return nil
 	}
 	var v map[string]json.RawMessage

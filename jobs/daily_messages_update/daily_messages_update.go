@@ -3,25 +3,20 @@ package daily_messages_update
 import (
 	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/WilliamsStudentsOnline/wso-go/jobs/wms"
 )
 
-const (
-	FeedURL         = "https://events.williams.edu/wp-json/wms/events/v1/list/dm"
-	userAgent       = "Mozilla/5.0 (compatible; WSO-Backend/1.0; +https://github.com/WilliamsStudentsOnline/wso-go)"
-	maxFeedBytes    = 10 << 20
-	outputFileMode  = 0644
-	maxErrBodyBytes = 512
-)
+const FeedURL = "https://events.williams.edu/wp-json/wms/events/v1/list/dm"
 
 func Update(client *http.Client, url, outDir, todayLink string, now time.Time) error {
-	raw, err := fetch(client, url)
+	raw, err := wms.Fetch(client, url)
 	if err != nil {
 		return err
 	}
@@ -37,7 +32,7 @@ func Update(client *http.Client, url, outDir, todayLink string, now time.Time) e
 	}
 
 	dest := filepath.Join(outDir, out.Date+".json")
-	if err := atomicWrite(dest, b); err != nil {
+	if err := wms.AtomicWrite(dest, b); err != nil {
 		return fmt.Errorf("write %s: %w", dest, err)
 	}
 	if todayLink != "" {
@@ -45,7 +40,7 @@ func Update(client *http.Client, url, outDir, todayLink string, now time.Time) e
 		if err != nil {
 			return err
 		}
-		if err := atomicSymlink(target, todayLink); err != nil {
+		if err := wms.AtomicSymlink(target, todayLink); err != nil {
 			return fmt.Errorf("link %s: %w", todayLink, err)
 		}
 	}
@@ -67,7 +62,7 @@ func UpdateDay(client *http.Client, feedURL, outDir, date string, now time.Time)
 	q.Set("start_date", date)
 	u.RawQuery = q.Encode()
 
-	raw, err := fetch(client, u.String())
+	raw, err := wms.Fetch(client, u.String())
 	if err != nil {
 		return err
 	}
@@ -87,7 +82,7 @@ func UpdateDay(client *http.Client, feedURL, outDir, date string, now time.Time)
 	if err != nil {
 		return err
 	}
-	if err := atomicWrite(dest, b); err != nil {
+	if err := wms.AtomicWrite(dest, b); err != nil {
 		return fmt.Errorf("write %s: %w", dest, err)
 	}
 	for _, err := range skipped {
@@ -125,51 +120,4 @@ func hasMessages(path string) bool {
 	}
 	var existing Export
 	return json.Unmarshal(b, &existing) == nil && countMessages(existing) > 0
-}
-
-func fetch(client *http.Client, url string) ([]byte, error) {
-	req, err := http.NewRequest(http.MethodGet, url, nil)
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("User-Agent", userAgent)
-	res, err := client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer res.Body.Close()
-	if res.StatusCode < 200 || res.StatusCode >= 300 {
-		snippet, _ := io.ReadAll(io.LimitReader(res.Body, maxErrBodyBytes))
-		return nil, fmt.Errorf("unexpected status %d: %s", res.StatusCode, snippet)
-	}
-	return io.ReadAll(io.LimitReader(res.Body, maxFeedBytes))
-}
-
-func atomicWrite(dest string, b []byte) error {
-	tmp, err := os.CreateTemp(filepath.Dir(dest), "."+filepath.Base(dest)+".tmp.*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(tmp.Name())
-	if _, err := tmp.Write(b); err != nil {
-		tmp.Close()
-		return err
-	}
-	if err := tmp.Chmod(outputFileMode); err != nil {
-		tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	return os.Rename(tmp.Name(), dest)
-}
-
-func atomicSymlink(target, link string) error {
-	tmp := fmt.Sprintf("%s.tmp.%d", link, os.Getpid())
-	_ = os.Remove(tmp)
-	if err := os.Symlink(target, tmp); err != nil {
-		return err
-	}
-	return os.Rename(tmp, link)
 }
