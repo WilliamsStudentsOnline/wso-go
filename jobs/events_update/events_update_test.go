@@ -90,11 +90,11 @@ func TestBucketSpansAndOrder(t *testing.T) {
 	days := Bucket(events, day("2026-12-01"), day("2026-12-06"))
 
 	assert.Len(t, days, 6)
-	assert.Equal(t, []int{6}, idsOf(days["2026-12-01"]))
-	assert.Equal(t, []int{6, 2, 1}, idsOf(days["2026-12-02"]))
-	assert.Equal(t, []int{5}, idsOf(days["2026-12-03"]))
-	assert.Equal(t, []int{3}, idsOf(days["2026-12-04"]))
-	assert.Equal(t, []int{3}, idsOf(days["2026-12-06"]))
+	assert.Equal(t, []int{4, 6}, idsOf(days["2026-12-01"]))
+	assert.Equal(t, []int{4, 6, 2, 1}, idsOf(days["2026-12-02"]))
+	assert.Equal(t, []int{4, 5}, idsOf(days["2026-12-03"]))
+	assert.Equal(t, []int{4, 3}, idsOf(days["2026-12-04"]))
+	assert.Equal(t, []int{4, 3}, idsOf(days["2026-12-06"]))
 	_, outside := days["2026-11-30"]
 	assert.False(t, outside)
 }

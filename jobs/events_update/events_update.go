@@ -15,9 +15,9 @@ import (
 )
 
 const (
-	FeedURL     = "https://events.williams.edu/wp-json/wms/events/v1/list"
-	MaxSpanDays = 14
-	dateLayout  = "2006-01-02"
+	FeedURL      = "https://events.williams.edu/wp-json/wms/events/v1/list"
+	lookbackDays = 14
+	dateLayout   = "2006-01-02"
 )
 
 var perPage = 500
@@ -79,9 +79,6 @@ func eventDays(e *wms.Event) []string {
 	}
 	first := time.Date(start.Year(), start.Month(), start.Day(), 0, 0, 0, 0, time.UTC)
 	last := time.Date(end.Year(), end.Month(), end.Day(), 0, 0, 0, 0, time.UTC)
-	if last.Sub(first) >= MaxSpanDays*24*time.Hour {
-		return []string{first.Format(dateLayout)}
-	}
 	var days []string
 	for d := first; !d.After(last); d = d.AddDate(0, 0, 1) {
 		days = append(days, d.Format(dateLayout))
@@ -126,7 +123,7 @@ func UpdateRange(client *http.Client, feedURL, outDir string, from, to, now time
 	}
 	q := u.Query()
 	// catch multi-day events that started earlier
-	q.Set("start_date", from.AddDate(0, 0, -MaxSpanDays).Format(dateLayout))
+	q.Set("start_date", from.AddDate(0, 0, -lookbackDays).Format(dateLayout))
 	q.Set("end_date", to.AddDate(0, 0, 1).Format(dateLayout))
 	q.Set("per_page", fmt.Sprint(perPage))
 	u.RawQuery = q.Encode()
