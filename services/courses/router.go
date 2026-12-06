@@ -28,6 +28,7 @@ func SetupRouter(r gin.IRouter, db *gorm.DB, cfg *config.Config, log *zap.Sugare
 	r.GET("/catalog/:crseID/stats", factrakAccess, c.GetCourseStats)
 	r.GET("/catalog/:crseID/related", c.GetCourseRelated)
 	r.GET("/attributes", c.ListAttributes)
+	r.GET("/reviews", factrakAccess, c.ListRecentReviews)
 
 	r.GET("/professors", c.SearchProfessors)
 	r.GET("/professors/:professorID", c.GetProfessor)

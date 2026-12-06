@@ -5605,6 +5605,61 @@
                 }
             }
         },
+        "/courses/reviews": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Factrak reviews across all courses (newest first)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "summary": "List recent Factrak reviews",
+                "operationId": "listRecentReviews",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Default 20, max 100",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Offset pagination",
+                        "name": "offset",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/models.FactrakSurvey"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "1100: could not parse malformed request data",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/courses/search": {
             "get": {
                 "security": [

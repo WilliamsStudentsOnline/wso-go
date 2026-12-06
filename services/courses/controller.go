@@ -451,6 +451,57 @@ func (t *Controller) ListCourseReviews(c *gin.Context) {
 	t.RespondOK(c, surveys)
 }
 
+type ListRecentReviewsParams struct {
+	Limit  uint `form:"limit"`
+	Offset uint `form:"offset"`
+}
+
+// ListRecentReviews godoc
+// @Summary List recent Factrak reviews
+// @Description Factrak reviews across all courses (newest first)
+// @ID listRecentReviews
+// @Tags courses
+// @Produce json
+// @Param limit query int false "Default 20, max 100"
+// @Param offset query int false "Offset pagination"
+// @Success 200 {array} models.FactrakSurvey
+// @Failure 400 {object} services.BaseErrorResponse "1100: could not parse malformed request data"
+// @Failure 500 {object} services.BaseErrorResponse
+// @Security Bearer
+// @Router /courses/reviews [get]
+func (t *Controller) ListRecentReviews(c *gin.Context) {
+	var params ListRecentReviewsParams
+	if err := c.ShouldBindQuery(&params); err != nil {
+		t.RespondBadBind(c, err)
+		return
+	}
+	limit := min(params.Limit, 100)
+	if limit == 0 {
+		limit = 20
+	}
+	opts := models.GetAllFactrakSurveysOptions{
+		Limit:                   &limit,
+		Offset:                  &params.Offset,
+		Preload:                 []string{"professor", "course"},
+		PopulateAgreements:      true,
+		PopulateClientAgreement: true,
+		ClientAgreementUserID:   services.GetUserID(c),
+		ProfAtWilliams:          true,
+	}
+	var surveys []*models.FactrakSurvey
+	if err := t.surveys.GetAllSurveys(&surveys, &opts); err != nil {
+		t.RespondError(c, err)
+		return
+	}
+	factrak.RemoveUserIDFromSurveys(c, surveys)
+	trimReviewProfessors(surveys)
+	if err := t.attachCatalogCourses(surveys); err != nil {
+		t.RespondError(c, err)
+		return
+	}
+	t.RespondOK(c, surveys)
+}
+
 func (t *Controller) attachCatalogCourses(surveys []*models.FactrakSurvey) error {
 	ids := []uint{}
 	for _, s := range surveys {
