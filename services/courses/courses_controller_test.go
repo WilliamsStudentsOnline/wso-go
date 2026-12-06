@@ -474,6 +474,16 @@ func TestListCourseReviews(t *testing.T) {
 	assert.Equal(http.StatusOK, w.Code)
 	assert.Len(get("?limit=1"), 1)
 
+	w, err = utils.DoHTTPReq(env.Router, http.MethodGet, "/reviews?limit=2", nil)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, w.Code)
+	var recent []models.FactrakSurvey
+	data(t, assert, w.Body.Bytes(), &recent)
+	require.Len(t, recent, 2)
+	assert.Equal("newer, filed as CSCI", recent[0].Comment)
+	assert.Equal(uint(0), recent[0].UserID)
+	require.NotNil(t, recent[0].CourseCanonical)
+
 	w, err = utils.DoHTTPReq(env.Router, http.MethodGet, "/catalog/999999/reviews", nil)
 	assert.NoError(err)
 	assert.Equal(http.StatusNotFound, w.Code)
@@ -481,7 +491,9 @@ func TestListCourseReviews(t *testing.T) {
 
 func TestListCourseReviewsNeedsFactrakAccess(t *testing.T) {
 	assert, env := seed(t)
-	w, err := utils.DoHTTPReq(env.Router, http.MethodGet, "/catalog/100136/reviews", nil)
-	assert.NoError(err)
-	assert.Equal(http.StatusForbidden, w.Code)
+	for _, path := range []string{"/catalog/100136/reviews", "/reviews"} {
+		w, err := utils.DoHTTPReq(env.Router, http.MethodGet, path, nil)
+		assert.NoError(err)
+		assert.Equal(http.StatusForbidden, w.Code)
+	}
 }
