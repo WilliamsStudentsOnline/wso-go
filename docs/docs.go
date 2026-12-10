@@ -54,6 +54,12 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "boolean",
+                        "description": "Exclude resolved and dismissed",
+                        "name": "active",
+                        "in": "query"
+                    },
+                    {
                         "type": "integer",
                         "description": "Offset pagination",
                         "name": "offset",

@@ -58,6 +58,7 @@ func (t *Controller) CreateFeedback(c *gin.Context) {
 // @Accept json
 // @Produce json
 // @Param priority query string false "Filter by priority" Enums(none,priority_low,priority_med,priority_high,resolved,dismissed)
+// @Param active query bool false "Exclude resolved and dismissed"
 // @Param offset query int false "Offset pagination"
 // @Param limit query int false "Limit pagination"
 // @Param preload query []string false "Preload" Enums(user)

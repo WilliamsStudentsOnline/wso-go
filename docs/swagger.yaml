@@ -3619,6 +3619,10 @@ paths:
         in: query
         name: priority
         type: string
+      - description: Exclude resolved and dismissed
+        in: query
+        name: active
+        type: boolean
       - description: Offset pagination
         in: query
         name: offset

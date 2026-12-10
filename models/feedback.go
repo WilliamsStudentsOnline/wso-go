@@ -20,6 +20,8 @@ type GetAllFeedbackOptions struct {
 	Limit  *uint `json:"limit" form:"limit"`
 
 	Priority *FeedbackPriority `json:"priority" form:"priority" enums:",none,priority_low,priority_med,priority_high,resolved,dismissed"`
+	// Active excludes resolved and dismissed feedback
+	Active bool `json:"active" form:"active"`
 
 	Preload []string `json:"preload" form:"preload[]" enums:",user"`
 }
@@ -56,6 +58,9 @@ func (o *GetAllFeedbackOptions) Run(db *gorm.DB) *gorm.DB {
 
 	if o.Priority != nil {
 		db = m.withPriority(*o.Priority)(db)
+	}
+	if o.Active {
+		db = db.Where("feedback.priority NOT IN (?)", []FeedbackPriority{FeedbackPriorityResolved, FeedbackPriorityDismissed})
 	}
 	return db
 }

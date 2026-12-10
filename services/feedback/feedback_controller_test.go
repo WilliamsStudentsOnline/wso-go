@@ -128,11 +128,20 @@ func TestAdminListGetUpdateDelete(t *testing.T) {
 	require.NoError(t, env.DB.Create(&seed).Error)
 	seed2 := models.Feedback{Notes: "second", Priority: models.FeedbackPriorityLow}
 	require.NoError(t, env.DB.Create(&seed2).Error)
+	seed3 := models.Feedback{Notes: "third", Priority: models.FeedbackPriorityResolved}
+	require.NoError(t, env.DB.Create(&seed3).Error)
 
 	w, err := utils.DoHTTPReq(env.Router, http.MethodGet, "/", nil)
 	assert.NoError(err)
 	resp := utils.GetGoodResp(assert, w)
 	var listed []*models.Feedback
+	assert.NoError(json.Unmarshal(resp.Data, &listed))
+	assert.Len(listed, 3)
+	assert.Equal(3, resp.PaginationTotal)
+
+	w, err = utils.DoHTTPReq(env.Router, http.MethodGet, "/?active=true", nil)
+	assert.NoError(err)
+	resp = utils.GetGoodResp(assert, w)
 	assert.NoError(json.Unmarshal(resp.Data, &listed))
 	assert.Len(listed, 2)
 	assert.Equal(2, resp.PaginationTotal)
