@@ -35,7 +35,7 @@ type Secrets struct {
 
 	GPUToken string `yaml:"gpu_token" envconfig:"gpu_token"`
 
-	// Booktrak search; keyless calls share Google's anonymous quota
+	// Google Books
 	GoogleBooksAPIKey string `yaml:"google_books_api_key" envconfig:"google_books_api_key"`
 }
 
