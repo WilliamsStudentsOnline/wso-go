@@ -2,6 +2,7 @@ package courses_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/WilliamsStudentsOnline/wso-go/jobs/catalog_update"
 	"github.com/WilliamsStudentsOnline/wso-go/lib/auth"
+	"github.com/WilliamsStudentsOnline/wso-go/lib/redis_util"
 	utils "github.com/WilliamsStudentsOnline/wso-go/lib/test_utils"
 	"github.com/WilliamsStudentsOnline/wso-go/models"
 	. "github.com/WilliamsStudentsOnline/wso-go/services/courses"
@@ -92,6 +94,27 @@ func TestListTerms(t *testing.T) {
 	assert.Equal("Fall 2026", terms[0].Label)
 	assert.Equal(1, terms[0].CourseCount)
 	assert.Equal("Fall 2024", terms[1].Label)
+	assert.Empty(terms[0].StartDate)
+}
+
+func TestListTermsDates(t *testing.T) {
+	assert, env := seed(t)
+	require.NoError(t, ConfigureClient(redis_util.TestRedisAddr()))
+	rc, err := redis_util.SetupClient(redis_util.TestRedisAddr(), "", redis_util.CoursesDatabaseID)
+	require.NoError(t, err)
+	key := redis_util.GetCourseTermDatesKey(1271)
+	utils.RequireRedis(t, rc.Set(context.Background(), key, `{"start":"2026-09-10","end":"2026-12-11","skip":["2026-11-25"]}`))
+	t.Cleanup(func() { _ = rc.Del(context.Background(), key) })
+
+	w, err := utils.DoHTTPReq(env.Router, http.MethodGet, "/terms", nil)
+	require.NoError(t, err)
+	var terms []TermResponse
+	data(t, assert, w.Body.Bytes(), &terms)
+	require.Len(t, terms, 2)
+	assert.Equal("2026-09-10", terms[0].StartDate)
+	assert.Equal("2026-12-11", terms[0].EndDate)
+	assert.Equal([]string{"2026-11-25"}, terms[0].SkipDates)
+	assert.Empty(terms[1].StartDate)
 }
 
 func TestGetTermCatalog(t *testing.T) {
