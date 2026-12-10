@@ -10,16 +10,15 @@ import (
 )
 
 type TermResponse struct {
-	Strm        int    `json:"strm"`
-	Year        int    `json:"year"` // spring year (e.g. fall 2026 = 2027)
-	Term        string `json:"term"` // Fall, Winter or Spring
-	Label       string `json:"label"`
-	Current     bool   `json:"current"`
-	CourseCount int    `json:"courseCount,omitempty"`
-	StartDate   string `json:"startDate,omitempty"` // first class day, YYYY-MM-DD
-	EndDate     string `json:"endDate,omitempty"`   // last class day, YYYY-MM-DD
-	// weekdays without classes (breaks, holidays), YYYY-MM-DD
-	SkipDates []string `json:"skipDates,omitempty"`
+	Strm        int      `json:"strm"`
+	Year        int      `json:"year"` // spring year (e.g. fall 2026 = 2027)
+	Term        string   `json:"term"` // Fall, Winter or Spring
+	Label       string   `json:"label"`
+	Current     bool     `json:"current"`
+	CourseCount int      `json:"courseCount,omitempty"`
+	StartDate   string   `json:"startDate,omitempty"` // YYYY-MM-DD
+	EndDate     string   `json:"endDate,omitempty"`   // YYYY-MM-DD
+	SkipDates   []string `json:"skipDates,omitempty"` // weekdays without classes
 }
 
 type ListingResponse struct {

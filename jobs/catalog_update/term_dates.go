@@ -18,14 +18,12 @@ import (
 
 const academicCalendarAPI = CatalogSiteURL + "/wp-json/wp/v2/pages?_fields=content&slug="
 
-// first and last class days, and weekdays in between without classes
 type TermDates struct {
 	Start time.Time
 	End   time.Time
-	Skip  []time.Time
+	Skip  []time.Time // weekdays without classes
 }
 
-// calendar row descriptions, matched by prefix
 var termDateRows = []struct {
 	prefix string
 	term   int
@@ -41,7 +39,7 @@ var termDateRows = []struct {
 
 var dayNumbers = regexp.MustCompile(`\d+`)
 
-// catalog year is the spring year; "2026-2027-academic-calendar" is 2027
+// year is the spring year
 func FetchAcademicCalendar(year int) ([]byte, error) {
 	httpClient := &http.Client{Timeout: 30 * time.Second}
 	res, err := httpClient.Get(fmt.Sprintf("%s%d-%d-academic-calendar", academicCalendarAPI, year-1, year))
@@ -70,7 +68,7 @@ func FetchAcademicCalendar(year int) ([]byte, error) {
 	return []byte(pages[0].Content.Rendered), nil
 }
 
-// month cell is "March" or "March- April"; day cell is "10" or "20-4"
+// e.g. "March- April", "20-4"
 func rowRange(monthCell, dayCell string, year int) (time.Time, time.Time, bool) {
 	var months []time.Month
 	for _, name := range strings.Split(monthCell, "-") {
@@ -103,7 +101,7 @@ func noClasses(desc string) bool {
 	return strings.Contains(desc, "no classes") || strings.HasSuffix(desc, " break")
 }
 
-// keyed by strm; rows are Month | Date(s) | Day(s) | Description
+// keyed by strm
 func ParseTermDates(page []byte, year int) (map[int]TermDates, error) {
 	doc, err := goquery.NewDocumentFromReader(strings.NewReader(string(page)))
 	if err != nil {
@@ -113,7 +111,7 @@ func ParseTermDates(page []byte, year int) (map[int]TermDates, error) {
 	var skips [][2]time.Time
 	doc.Find("tr").Each(func(_ int, row *goquery.Selection) {
 		cells := row.Find("td").Map(func(_ int, s *goquery.Selection) string {
-			// collapses non-breaking spaces too
+			// cells use non-breaking spaces
 			return strings.Join(strings.Fields(s.Text()), " ")
 		})
 		if len(cells) < 4 {
@@ -134,7 +132,6 @@ func ParseTermDates(page []byte, year int) (map[int]TermDates, error) {
 			}
 			strm := 1000 + (year%100)*10 + r.term
 			td := out[strm]
-			// a range's first day starts a term, its last day ends one
 			if r.start {
 				td.Start = first
 			} else {
@@ -167,7 +164,6 @@ func ParseTermDates(page []byte, year int) (map[int]TermDates, error) {
 	return out, nil
 }
 
-// failures are logged; the catalog itself doesn't depend on them
 func UpdateTermDates(client *redis_util.RedisClient, year int, log *zap.SugaredLogger) {
 	page, err := FetchAcademicCalendar(year)
 	if err != nil {

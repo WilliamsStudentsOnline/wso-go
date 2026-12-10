@@ -126,7 +126,7 @@ func GetWCFMCacheKey(name string) string {
 }
 
 // bumped when the term's catalog changes
-// JSON value of GetCourseTermDatesKey; dates are YYYY-MM-DD
+// dates are YYYY-MM-DD
 type CourseTermDates struct {
 	Start string   `json:"start"`
 	End   string   `json:"end"`

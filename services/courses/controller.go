@@ -87,7 +87,6 @@ func (t *Controller) ListTerms(c *gin.Context) {
 	t.RespondOK(c, out)
 }
 
-// empty unless the catalog update job found them
 func termDates(ctx context.Context, strm int) (dates redis_util.CourseTermDates) {
 	v, err := client.Get(ctx, redis_util.GetCourseTermDatesKey(strm))
 	if err != nil {
