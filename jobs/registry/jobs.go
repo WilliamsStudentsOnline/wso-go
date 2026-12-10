@@ -219,7 +219,7 @@ func init() {
 	})
 	mustRegister(Job{
 		Name:        "backfill_board",
-		Description: "copy legacy bulletins/discussions/rides into board_* (idempotent)",
+		Description: "copy legacy bulletin posts into new board_ schema (idempotent)",
 		Binary:      InstallDir + "/job-backfill_board_linux",
 		Params: []Param{
 			{Name: "config", Type: ParamString, Default: defaultConfig},
@@ -236,7 +236,7 @@ func init() {
 	})
 	mustRegister(Job{
 		Name:        "backfill_factrak",
-		Description: "link Factrak surveys to catalog courses and sections (dry run unless apply)",
+		Description: "link Factrak surveys to catalog courses and sections",
 		Binary:      InstallDir + "/job-backfill_factrak_linux",
 		Params: []Param{
 			{Name: "config", Type: ParamString, Default: defaultConfig},
@@ -252,7 +252,7 @@ func init() {
 	})
 	mustRegister(Job{
 		Name:        "backfill_areas",
-		Description: "add areas of study for programs that have none, e.g. East Asian Languages and Cultures (dry run unless apply)",
+		Description: "add missing areas of study",
 		Binary:      InstallDir + "/job-backfill_areas_linux",
 		Params: []Param{
 			{Name: "config", Type: ParamString, Default: defaultConfig},
