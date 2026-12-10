@@ -12,6 +12,7 @@ import (
 	migrate "github.com/WilliamsStudentsOnline/wso-go/db"
 	catalog "github.com/WilliamsStudentsOnline/wso-go/jobs/catalog_update"
 	"github.com/WilliamsStudentsOnline/wso-go/lib/logging"
+	"github.com/WilliamsStudentsOnline/wso-go/lib/redis_util"
 	"github.com/WilliamsStudentsOnline/wso-go/lib/search/factrak"
 	"github.com/jinzhu/gorm"
 	"go.uber.org/zap"
@@ -36,6 +37,7 @@ type job struct {
 	db       *gorm.DB
 	factrak  factrak.SearchFactrak
 	ingestDB bool
+	redis    *redis_util.RedisClient
 }
 
 func main() {
@@ -135,6 +137,9 @@ func setup(o options) (*job, func()) {
 		log.Warn("Database migrations are not up to date")
 	}
 	j.factrak = factrak.NewSearchFactrak(j.db, cfg, log)
+	if j.redis, err = redis_util.SetupClient(cfg.RedisAddr, "", redis_util.CoursesDatabaseID); err != nil {
+		log.Warnf("redis unavailable, term dates won't be updated: %v", err)
+	}
 	return j, func() { config.CloseDatabase(j.db, log) }
 }
 
@@ -152,6 +157,7 @@ func (j *job) run() error {
 			return err
 		}
 		year = min(year, latest) // no future catalogs
+		j.updateTermDates(year)
 	}
 	if o.historical() {
 		if err := j.loadYears(o.fromYear, o.toYear); err != nil {
@@ -223,9 +229,16 @@ func (j *job) loadYears(from, to int) error {
 				return fmt.Errorf("write catalog year %d: %w", y, err)
 			}
 		}
+		j.updateTermDates(y)
 		j.log.Infof("Catalog year %d loaded", y)
 	}
 	return nil
+}
+
+func (j *job) updateTermDates(year int) {
+	if j.redis != nil {
+		catalog.UpdateTermDates(j.redis, year, j.log)
+	}
 }
 
 // also writes courses-YYYY.json

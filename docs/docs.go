@@ -12425,7 +12425,22 @@ const docTemplate = `{
                 "current": {
                     "type": "boolean"
                 },
+                "endDate": {
+                    "description": "last class day, YYYY-MM-DD",
+                    "type": "string"
+                },
                 "label": {
+                    "type": "string"
+                },
+                "skipDates": {
+                    "description": "weekdays without classes (breaks, holidays), YYYY-MM-DD",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "startDate": {
+                    "description": "first class day, YYYY-MM-DD",
                     "type": "string"
                 },
                 "strm": {

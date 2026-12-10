@@ -1,6 +1,7 @@
 package courses
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -79,9 +80,24 @@ func (t *Controller) ListTerms(c *gin.Context) {
 	for _, term := range terms {
 		r := termResponse(term.Year, term.Term, term.Strm, now)
 		r.CourseCount = term.CourseCount
+		dates := termDates(c, term.Strm)
+		r.StartDate, r.EndDate, r.SkipDates = dates.Start, dates.End, dates.Skip
 		out = append(out, r)
 	}
 	t.RespondOK(c, out)
+}
+
+// empty unless the catalog update job found them
+func termDates(ctx context.Context, strm int) (dates redis_util.CourseTermDates) {
+	v, err := client.Get(ctx, redis_util.GetCourseTermDatesKey(strm))
+	if err != nil {
+		return dates
+	}
+	value, _ := v.(string)
+	if json.Unmarshal([]byte(value), &dates) != nil {
+		return redis_util.CourseTermDates{}
+	}
+	return dates
 }
 
 // GetTermCatalog godoc

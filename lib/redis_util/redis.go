@@ -126,6 +126,17 @@ func GetWCFMCacheKey(name string) string {
 }
 
 // bumped when the term's catalog changes
+// JSON value of GetCourseTermDatesKey; dates are YYYY-MM-DD
+type CourseTermDates struct {
+	Start string   `json:"start"`
+	End   string   `json:"end"`
+	Skip  []string `json:"skip"` // weekdays without classes
+}
+
+func GetCourseTermDatesKey(strm int) string {
+	return "courses:term-dates:" + strconv.Itoa(strm)
+}
+
 func GetCourseTermCatalogKey(strm int, withDescription bool, version int64) string {
 	return "courses:term2:" + strconv.Itoa(strm) + ":desc=" + strconv.FormatBool(withDescription) + ":v" + strconv.FormatInt(version, 10)
 }

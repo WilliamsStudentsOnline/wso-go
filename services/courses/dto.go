@@ -16,6 +16,10 @@ type TermResponse struct {
 	Label       string `json:"label"`
 	Current     bool   `json:"current"`
 	CourseCount int    `json:"courseCount,omitempty"`
+	StartDate   string `json:"startDate,omitempty"` // first class day, YYYY-MM-DD
+	EndDate     string `json:"endDate,omitempty"`   // last class day, YYYY-MM-DD
+	// weekdays without classes (breaks, holidays), YYYY-MM-DD
+	SkipDates []string `json:"skipDates,omitempty"`
 }
 
 type ListingResponse struct {
