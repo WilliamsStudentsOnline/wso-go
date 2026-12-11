@@ -41,7 +41,7 @@ func menuWith(summary string) ExportDining {
 }
 
 func TestAddSummariesWritesMeals(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "/api/v1/dining/summaries", r.URL.Path)
 		assert.Equal(t, "Bearer tok", r.Header.Get("Authorization"))
 		w.Write([]byte(`{"status":200,"data":{"summaries":{"driscoll":{"dinner":"Halal Jerk Chicken, BBQ Pulled Pork"},"mission":{"dinner":"Tacos"}}}}`))
@@ -57,7 +57,7 @@ func TestAddSummariesWritesMeals(t *testing.T) {
 }
 
 func TestAddSummariesSkipsSummarizedMenu(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		t.Error("wso-gpu called for an already summarized menu")
 	}))
 	defer srv.Close()
@@ -67,7 +67,7 @@ func TestAddSummariesSkipsSummarizedMenu(t *testing.T) {
 }
 
 func TestAddSummariesLeavesMenuOnError(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 	}))
 	defer srv.Close()
@@ -116,4 +116,13 @@ func TestGPUClientBadCAFile(t *testing.T) {
 
 	_, err := GPUClient(caFile)
 	assert.Error(t, err)
+}
+
+func TestAddSummariesRefusesPlainHTTP(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Error("token sent over plain http")
+	}))
+	defer srv.Close()
+
+	assert.Error(t, AddSummaries(srv.Client(), srv.URL, "tok", writeMenu(t, menuWith(""))))
 }

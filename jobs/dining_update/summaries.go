@@ -36,6 +36,9 @@ func GPUClient(caFile string) (*http.Client, error) {
 }
 
 func AddSummaries(client *http.Client, gpuURL, token, path string) error {
+	if !strings.HasPrefix(gpuURL, "https://") {
+		return errors.New("gpu_url must be https")
+	}
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return err
