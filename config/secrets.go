@@ -34,6 +34,9 @@ type Secrets struct {
 	SpinitronToken string `yaml:"spinitron_token" envconfig:"spinitron_token"`
 
 	GPUToken string `yaml:"gpu_token" envconfig:"gpu_token"`
+
+	// Google Books
+	GoogleBooksAPIKey string `yaml:"google_books_api_key" envconfig:"google_books_api_key"`
 }
 
 func (s *Secrets) RequireLDAPAuth() error {
