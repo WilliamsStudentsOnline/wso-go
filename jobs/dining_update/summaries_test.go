@@ -2,6 +2,7 @@ package dining_update
 
 import (
 	"encoding/json"
+	"encoding/pem"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -77,4 +78,42 @@ func TestAddSummariesLeavesMenuOnError(t *testing.T) {
 
 	after, _ := os.ReadFile(path)
 	assert.Equal(t, before, after)
+}
+
+func summariesTLSServer(t *testing.T) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"status":200,"data":{"summaries":{"driscoll":{"dinner":"Tacos"}}}}`))
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func TestGPUClientTrustsCAFile(t *testing.T) {
+	srv := summariesTLSServer(t)
+	caFile := filepath.Join(t.TempDir(), "wso-gpu.crt")
+	require.NoError(t, os.WriteFile(caFile, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: srv.Certificate().Raw}), 0644))
+	path := writeMenu(t, menuWith(""))
+
+	client, err := GPUClient(caFile)
+	require.NoError(t, err)
+	require.NoError(t, AddSummaries(client, srv.URL, "tok", path))
+
+	assert.Equal(t, "Tacos", readMenu(t, path).Vendors["driscoll"].Meals["dinner"].Summary)
+}
+
+func TestGPUClientRejectsUntrusted(t *testing.T) {
+	srv := summariesTLSServer(t)
+	client, err := GPUClient("")
+	require.NoError(t, err)
+
+	assert.Error(t, AddSummaries(client, srv.URL, "tok", writeMenu(t, menuWith(""))))
+}
+
+func TestGPUClientBadCAFile(t *testing.T) {
+	caFile := filepath.Join(t.TempDir(), "wso-gpu.crt")
+	require.NoError(t, os.WriteFile(caFile, []byte("not a cert"), 0644))
+
+	_, err := GPUClient(caFile)
+	assert.Error(t, err)
 }

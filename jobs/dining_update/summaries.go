@@ -2,14 +2,38 @@ package dining_update
 
 import (
 	"bytes"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
+
+// GPUClient trusts only caFile when set (wso-gpu's self-signed cert), else system roots
+func GPUClient(caFile string) (*http.Client, error) {
+	client := &http.Client{Timeout: 10 * time.Minute}
+	if caFile == "" {
+		return client, nil
+	}
+	pemBytes, err := os.ReadFile(caFile)
+	if err != nil {
+		return nil, err
+	}
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM(pemBytes) {
+		return nil, errors.New(caFile + ": no certificates")
+	}
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.TLSClientConfig = &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}
+	client.Transport = transport
+	return client, nil
+}
 
 func AddSummaries(client *http.Client, gpuURL, token, path string) error {
 	raw, err := os.ReadFile(path)

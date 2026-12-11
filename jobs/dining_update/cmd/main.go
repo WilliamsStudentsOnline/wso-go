@@ -3,7 +3,6 @@ package main
 import (
 	"flag"
 	"log"
-	"net/http"
 	"os"
 	"path/filepath"
 	"time"
@@ -85,7 +84,11 @@ func summarize(configPath, todayFile string) {
 	if cfg.GPUURL == "" {
 		return
 	}
-	client := &http.Client{Timeout: 10 * time.Minute}
+	client, err := dining_update.GPUClient(cfg.GPUCAFile)
+	if err != nil {
+		log.Printf("Skipping summaries, gpu client: %v", err)
+		return
+	}
 	if err := dining_update.AddSummaries(client, cfg.GPUURL, cfg.Secrets.GPUToken, todayFile); err != nil {
 		log.Printf("Dining summaries failed: %v", err)
 	}

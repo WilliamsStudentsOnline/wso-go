@@ -100,6 +100,8 @@ type Config struct {
 
 	/* wso-gpu (empty skips dining summaries) */
 	GPUURL string `yaml:"gpu_url" envconfig:"gpu_url"`
+	// PEM cert pinned for gpu_url; empty uses system roots
+	GPUCAFile string `yaml:"gpu_ca_file" envconfig:"gpu_ca_file"`
 
 	/* Goodrich */
 	GoodrichManagerUnixes []string `yaml:"goodrich_manager_unixes" envconfig:"goodrich_manager_unixes"`
