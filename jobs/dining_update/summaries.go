@@ -15,7 +15,6 @@ import (
 	"time"
 )
 
-// GPUClient trusts only caFile when set (wso-gpu's self-signed cert), else system roots
 func GPUClient(caFile string) (*http.Client, error) {
 	client := &http.Client{Timeout: 10 * time.Minute}
 	if caFile == "" {
