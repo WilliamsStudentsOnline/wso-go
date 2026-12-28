@@ -22,6 +22,7 @@ type Controller struct {
 	bookModel        *models.BookModel
 	courseModel      *models.CourseModel
 	apiAvailable     bool
+	booksAPIKey      string
 }
 
 func NewController(db *gorm.DB, cfg *config.Config, log *zap.SugaredLogger) *Controller {
@@ -31,12 +32,24 @@ func NewController(db *gorm.DB, cfg *config.Config, log *zap.SugaredLogger) *Con
 		bookListingModel: models.NewBookListingModel(db, log),
 		courseModel:      models.NewCourseModel(db, log),
 		apiAvailable:     false,
+		booksAPIKey:      booksAPIKey(cfg),
 	}
+}
+
+func booksAPIKey(cfg *config.Config) string {
+	if cfg == nil || cfg.Secrets == nil {
+		return ""
+	}
+	return cfg.Secrets.GoogleBooksAPIKey
 }
 
 func (t *Controller) SetupSearch() error {
 	ctx := context.Background()
-	booksService, err := books.NewService(ctx, option.WithoutAuthentication())
+	opt := option.WithoutAuthentication()
+	if t.booksAPIKey != "" {
+		opt = option.WithAPIKey(t.booksAPIKey)
+	}
+	booksService, err := books.NewService(ctx, opt)
 	if err != nil {
 		return err
 	}
