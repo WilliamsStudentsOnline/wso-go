@@ -178,14 +178,6 @@ var (
 	ErrorGoodrichLeaseMissing         = NewAPIError(2172, "goodrich lease missing: reload this page and try again")
 	ErrorGoodrichLeaseExpired         = NewAPIError(2173, "goodrich order lease has expired")
 
-	// 22** are Booktrak errors
-	ErrorBookListingInvalidCondition = NewAPIError(2232, "passed condition is invalid")
-
-	ErrorBookNotFound               = NewAPIError(2250, "passed book could not be found")
-	ErrorBookNotFoundByISBN         = NewAPIError(2251, "could not find by book by ISBN")
-	ErrorBookDoesNotMatchOnlineData = NewAPIError(2252, "book does not match online data")
-	ErrorBookCourseNotFound         = NewAPIError(2253, "passed courses don't all exist")
-
 	// 23** are errors for Redis-based services
 	ErrorRedisClientNotConfigured = NewAPIError(2300, "redis client not configured, is redis running locally?")
 	ErrorBannerUnmarshal          = NewAPIError(2320, "unable to unmarshal banner from redis")
