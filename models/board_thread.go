@@ -402,6 +402,10 @@ func (m *BoardThreadModel) DeleteThread(t *BoardThread) error {
 		tx.Rollback()
 		return err
 	}
+	if err := tx.Where("post_id IN (?)", threadPostIDs(tx, t.ID)).Delete(&BoardPostImage{}).Error; err != nil {
+		tx.Rollback()
+		return err
+	}
 	if err := tx.Where("thread_id = ?", t.ID).Delete(&BoardRideInformation{}).Error; err != nil {
 		tx.Rollback()
 		return err

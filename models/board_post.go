@@ -68,7 +68,7 @@ func (m *BoardPostModel) DeletePost(p *BoardPost) error {
 		return err
 	}
 
-	if err := tx.Delete(p).Error; err != nil {
+	if err := deletePostAndImages(tx, p); err != nil {
 		tx.Rollback()
 		return err
 	}
@@ -94,4 +94,17 @@ func (m *BoardPostModel) DeletePost(p *BoardPost) error {
 	}
 
 	return tx.Commit().Error
+}
+
+func (m *BoardPostModel) DeletePostKeepThread(p *BoardPost) error {
+	return m.DB.Transaction(func(tx *gorm.DB) error {
+		return deletePostAndImages(tx, p)
+	})
+}
+
+func deletePostAndImages(tx *gorm.DB, p *BoardPost) error {
+	if err := tx.Delete(p).Error; err != nil {
+		return err
+	}
+	return tx.Where("post_id = ?", p.ID).Delete(&BoardPostImage{}).Error
 }

@@ -247,7 +247,7 @@ func (b *Bridge) deletePost(post *models.Post, discussionAlsoDeleted bool) error
 
 	// OP delete must not cascade the thread (legacy keeps the discussion)
 	if bp.IsOP != nil && *bp.IsOP {
-		return b.db.Delete(&bp).Error
+		return b.posts.DeletePostKeepThread(&bp)
 	}
 	return b.posts.DeletePost(&bp)
 }

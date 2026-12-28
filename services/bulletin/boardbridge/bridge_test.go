@@ -101,7 +101,20 @@ func TestBridge_DiscussionAndPosts(t *testing.T) {
 	assert.NoError(db.First(&boardReply, replyMap.ThreadID).Error)
 	assert.Equal("reply edited", boardReply.Content)
 
+	var boardOP models.BoardPost
+	assert.NoError(db.Where("thread_id = ? AND is_op = ?", discMap.ThreadID, true).First(&boardOP).Error)
+	opImage := models.BoardPostImage{PostID: boardOP.ID}
+	replyImage := models.BoardPostImage{PostID: boardReply.ID}
+	assert.NoError(db.Create(&opImage).Create(&replyImage).Error)
+
 	bridge.AfterDeletePost(&reply, false)
+	assert.True(db.First(&models.BoardPostImage{}, replyImage.ID).RecordNotFound())
+	assert.NoError(db.First(&models.BoardPostImage{}, opImage.ID).Error)
+
+	bridge.AfterDeletePost(d.Posts[0], false)
+	assert.True(db.First(&models.BoardPostImage{}, opImage.ID).RecordNotFound())
+	assert.NoError(db.First(&models.BoardThread{}, discMap.ThreadID).Error)
+
 	var deletedCount int
 	assert.NoError(db.Unscoped().Model(&models.BoardPost{}).Where("id = ? AND deleted_at IS NOT NULL", replyMap.ThreadID).Count(&deletedCount).Error)
 	assert.Equal(1, deletedCount)
