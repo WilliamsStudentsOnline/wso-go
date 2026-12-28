@@ -233,7 +233,7 @@ func (m *BoardThreadModel) GetThreads(threads *[]*BoardThread, opts *GetBoardThr
 		// list only needs Body
 		t.Posts = nil
 	}
-	return nil
+	return fillImageCounts(m.DB, *threads)
 }
 
 func (m *BoardThreadModel) CountThreads(opts *GetBoardThreadsOptions) (int, error) {
@@ -254,7 +254,7 @@ func (o *GetBoardThreadByIDOptions) Preloader(db *gorm.DB) *gorm.DB {
 	if o.Preload == nil {
 		db = db.Preload("User").Preload("RideInformation").Preload("Posts", func(db *gorm.DB) *gorm.DB {
 			return db.Order("board_posts.created_at asc")
-		}).Preload("Posts.User").Preload("Poll").Preload("Poll.Options", preloadPollOptions).Preload("Book").Preload("Book.Book")
+		}).Preload("Posts.User").Preload("Posts.Images", preloadPostImages).Preload("Poll").Preload("Poll.Options", preloadPollOptions).Preload("Book").Preload("Book.Book")
 		return db
 	}
 	if stringsContains(o.Preload, "user") {
@@ -272,7 +272,7 @@ func (o *GetBoardThreadByIDOptions) Preloader(db *gorm.DB) *gorm.DB {
 	if stringsContains(o.Preload, "posts") {
 		db = db.Preload("Posts", func(db *gorm.DB) *gorm.DB {
 			return db.Order("board_posts.created_at asc")
-		})
+		}).Preload("Posts.Images", preloadPostImages)
 	}
 	if stringsContains(o.Preload, "postsUsers") {
 		db = db.Preload("Posts.User")
@@ -295,7 +295,7 @@ func (m *BoardThreadModel) GetThreadByID(id uint, t *BoardThread, opts *GetBoard
 		return err
 	}
 	hydrateThreadBody(t)
-	return nil
+	return fillImageCounts(m.DB, []*BoardThread{t})
 }
 
 func hydrateThreadBody(t *BoardThread) {

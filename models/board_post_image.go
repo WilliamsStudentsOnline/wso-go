@@ -75,3 +75,40 @@ func (m *BoardPostImageModel) GetAllImageIDsByThreadID(threadID uint) (ids []uin
 func threadPostIDs(db *gorm.DB, threadID uint) interface{} {
 	return db.Unscoped().Model(&BoardPost{}).Select("id").Where("thread_id = ?", threadID).QueryExpr()
 }
+
+func preloadPostImages(db *gorm.DB) *gorm.DB {
+	return db.Order("board_post_images.id asc")
+}
+
+func fillImageCounts(db *gorm.DB, threads []*BoardThread) error {
+	if len(threads) == 0 {
+		return nil
+	}
+	byID := make(map[uint]*BoardThread, len(threads))
+	ids := make([]uint, 0, len(threads))
+	for _, t := range threads {
+		byID[t.ID] = t
+		ids = append(ids, t.ID)
+	}
+
+	rows, err := db.Model(&BoardPostImage{}).
+		Select("board_posts.thread_id, COUNT(*)").
+		Joins("JOIN board_posts ON board_posts.id = board_post_images.post_id AND board_posts.deleted_at IS NULL").
+		Where("board_posts.is_op = ? AND board_posts.thread_id IN (?)", true, ids).
+		Group("board_posts.thread_id").
+		Rows()
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var threadID uint
+		var count int
+		if err := rows.Scan(&threadID, &count); err != nil {
+			return err
+		}
+		byID[threadID].ImageCount = count
+	}
+	return rows.Err()
+}

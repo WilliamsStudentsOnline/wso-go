@@ -49,6 +49,7 @@ type BoardThread struct {
 	Poll            *BoardPoll            `gorm:"foreignkey:ThreadID;association_foreignkey:ID" json:"poll,omitempty"`
 	Book            *BoardThreadBook      `gorm:"foreignkey:ThreadID;association_foreignkey:ID" json:"book,omitempty"`
 	Body            string                `gorm:"-" json:"body,omitempty"` // hydrated from OP for API convenience
+	ImageCount      int                   `gorm:"-" json:"imageCount,omitempty"`
 
 	CreatedTime time.Time `gorm:"-" json:"createdAt"`
 }

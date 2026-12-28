@@ -1722,6 +1722,133 @@ const docTemplate = `{
                 }
             }
         },
+        "/board/images/{imageID}": {
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "board"
+                ],
+                "summary": "Delete an image from a post",
+                "operationId": "deleteBoardPostImage",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Image ID",
+                        "name": "imageID",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.BoardPostImage"
+                        }
+                    },
+                    "403": {
+                        "description": "1331: must be self",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "2435: board image cannot be found",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/board/posts/{postID}/images": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "JPEG, PNG, WebP, or GIF (first frame only), at most 10 MB, 25 megapixels, and 12000 pixels per side; at most 4 images per post. Bytes are served to logged-in users at /pic/board/{imageID}.jpg.",
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "board"
+                ],
+                "summary": "Attach an image to one of your own posts",
+                "operationId": "uploadBoardPostImage",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Post ID (opening post or reply)",
+                        "name": "postID",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "file",
+                        "description": "Image",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/models.BoardPostImage"
+                        }
+                    },
+                    "400": {
+                        "description": "1100: could not parse malformed request data; 2431: image must be a valid JPEG, PNG, WebP, or GIF; 2433: image must be at most 12000 pixels per side and 25 megapixels; 2434: posts can have at most 4 images",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "1331: must be self",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "2414: board post cannot be found",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "413": {
+                        "description": "2432: image upload must be at most 10 MB",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "1160: unable to save uploaded picture",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/board/replies/{replyID}": {
             "delete": {
                 "security": [
@@ -13416,6 +13543,12 @@ const docTemplate = `{
                 "id": {
                     "type": "integer"
                 },
+                "images": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.BoardPostImage"
+                    }
+                },
                 "isOP": {
                     "type": "boolean"
                 },
@@ -13429,6 +13562,23 @@ const docTemplate = `{
                     "$ref": "#/definitions/models.User"
                 },
                 "userID": {
+                    "type": "integer"
+                }
+            }
+        },
+        "models.BoardPostImage": {
+            "type": "object",
+            "properties": {
+                "height": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "postID": {
+                    "type": "integer"
+                },
+                "width": {
                     "type": "integer"
                 }
             }
@@ -13476,6 +13626,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "id": {
+                    "type": "integer"
+                },
+                "imageCount": {
                     "type": "integer"
                 },
                 "intent": {

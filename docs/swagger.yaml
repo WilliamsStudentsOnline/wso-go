@@ -1699,6 +1699,10 @@ definitions:
         type: string
       id:
         type: integer
+      images:
+        items:
+          $ref: '#/definitions/models.BoardPostImage'
+        type: array
       isOP:
         type: boolean
       thread:
@@ -1708,6 +1712,17 @@ definitions:
       user:
         $ref: '#/definitions/models.User'
       userID:
+        type: integer
+    type: object
+  models.BoardPostImage:
+    properties:
+      height:
+        type: integer
+      id:
+        type: integer
+      postID:
+        type: integer
+      width:
         type: integer
     type: object
   models.BoardRideInformation:
@@ -1739,6 +1754,8 @@ definitions:
       exUserName:
         type: string
       id:
+        type: integer
+      imageCount:
         type: integer
       intent:
         description: Exchanges only
@@ -4828,6 +4845,92 @@ paths:
       security:
       - Bearer: []
       summary: Search books to attach to an exchange
+      tags:
+      - board
+  /board/images/{imageID}:
+    delete:
+      operationId: deleteBoardPostImage
+      parameters:
+      - description: Image ID
+        in: path
+        name: imageID
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.BoardPostImage'
+        "403":
+          description: '1331: must be self'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "404":
+          description: '2435: board image cannot be found'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: Delete an image from a post
+      tags:
+      - board
+  /board/posts/{postID}/images:
+    post:
+      consumes:
+      - multipart/form-data
+      description: JPEG, PNG, WebP, or GIF (first frame only), at most 10 MB, 25 megapixels,
+        and 12000 pixels per side; at most 4 images per post. Bytes are served to
+        logged-in users at /pic/board/{imageID}.jpg.
+      operationId: uploadBoardPostImage
+      parameters:
+      - description: Post ID (opening post or reply)
+        in: path
+        name: postID
+        required: true
+        type: integer
+      - description: Image
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.BoardPostImage'
+        "400":
+          description: '1100: could not parse malformed request data; 2431: image
+            must be a valid JPEG, PNG, WebP, or GIF; 2433: image must be at most 12000
+            pixels per side and 25 megapixels; 2434: posts can have at most 4 images'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "403":
+          description: '1331: must be self'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "404":
+          description: '2414: board post cannot be found'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "413":
+          description: '2432: image upload must be at most 10 MB'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "500":
+          description: '1160: unable to save uploaded picture'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: Attach an image to one of your own posts
       tags:
       - board
   /board/replies/{replyID}:

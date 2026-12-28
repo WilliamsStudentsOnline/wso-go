@@ -3,6 +3,7 @@ package board
 import (
 	"github.com/WilliamsStudentsOnline/wso-go/config"
 	"github.com/WilliamsStudentsOnline/wso-go/lib/auth"
+	"github.com/WilliamsStudentsOnline/wso-go/lib/pictures"
 	"github.com/WilliamsStudentsOnline/wso-go/lib/redis_util"
 	"github.com/WilliamsStudentsOnline/wso-go/models"
 	"github.com/WilliamsStudentsOnline/wso-go/sanitize"
@@ -22,9 +23,18 @@ type Controller struct {
 	bookModel          *models.BookModel
 	books              bookSource
 	cache              *redis_util.Lazy
+	imageModel         *models.BoardPostImageModel
+	pictureBackend     pictures.PictureBackend
 }
 
 func NewController(db *gorm.DB, cfg *config.Config, log *zap.SugaredLogger) *Controller {
+	pb, err := pictures.NewPictureBackend(cfg, log)
+	if err != nil {
+		log.Error(err)
+		log.Warn("Using picture backend none")
+		pb = pictures.NewPictureBackendDummy()
+	}
+
 	var books bookSource
 	apiKey := ""
 	if cfg != nil && cfg.Secrets != nil {
@@ -49,6 +59,8 @@ func NewController(db *gorm.DB, cfg *config.Config, log *zap.SugaredLogger) *Con
 		pollModel:          models.NewBoardPollModel(db, log),
 		userModel:          models.NewUserModel(db, log),
 		moderatorTaskModel: models.NewModeratorTaskModel(db, log),
+		imageModel:         models.NewBoardPostImageModel(db, log),
+		pictureBackend:     pb,
 	}
 }
 

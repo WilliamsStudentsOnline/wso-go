@@ -159,6 +159,11 @@ func (t *Controller) DeleteReply(c *gin.Context) {
 		t.RespondError(c, err)
 		return
 	}
+	if post.IsOP != nil && *post.IsOP {
+		t.removeThreadImageFiles(post.ThreadID)
+	} else {
+		t.removePostImageFiles(post.ID)
+	}
 
 	t.RespondOK(c, post)
 }

@@ -17,7 +17,7 @@ func NewBoardPostModel(db *gorm.DB, log *zap.SugaredLogger) *BoardPostModel {
 }
 
 func (m *BoardPostModel) GetPostByID(id uint, p *BoardPost) error {
-	return m.DB.Preload("User").Preload("Thread").First(p, id).Error
+	return m.DB.Preload("User").Preload("Thread").Preload("Images", preloadPostImages).First(p, id).Error
 }
 
 func (m *BoardPostModel) CreateReply(threadID uint, p *BoardPost) error {
