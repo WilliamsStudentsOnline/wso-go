@@ -6940,7 +6940,8 @@ paths:
       - courses
   /courses/mine/distributions:
     get:
-      description: Distribution progress over your courses (earned + planned)
+      description: Distribution progress over your term courses (earned + planned);
+        bookmarks don't count
       operationId: getMyDistributions
       produces:
       - application/json
