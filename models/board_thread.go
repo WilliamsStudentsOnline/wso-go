@@ -34,6 +34,8 @@ type GetBoardThreadsOptions struct {
 	Resolved     *bool    `json:"resolved" form:"resolved"`
 	OfferingRide *bool    `json:"offeringRide" form:"offeringRide"`
 	UserID       *uint    `json:"userID" form:"userID"`
+	// Exchanges with this book attached
+	BookID *uint `json:"bookID" form:"bookID"`
 
 	Preload []string `json:"preload" form:"preload[]"`
 }
@@ -98,7 +100,7 @@ func (o *GetBoardThreadsOptions) Paginate(db *gorm.DB) *gorm.DB {
 func (o *GetBoardThreadsOptions) Preloader(db *gorm.DB) *gorm.DB {
 	// default: author, ride, OP (for body preview)
 	if o.Preload == nil {
-		return db.Preload("User").Preload("RideInformation").Preload("Poll").Preload("Posts", func(db *gorm.DB) *gorm.DB {
+		return db.Preload("User").Preload("RideInformation").Preload("Poll").Preload("Book").Preload("Book.Book").Preload("Posts", func(db *gorm.DB) *gorm.DB {
 			return db.Where("board_posts.is_op = ?", true)
 		})
 	}
@@ -110,6 +112,9 @@ func (o *GetBoardThreadsOptions) Preloader(db *gorm.DB) *gorm.DB {
 	}
 	if stringsContains(o.Preload, "poll") {
 		db = db.Preload("Poll")
+	}
+	if stringsContains(o.Preload, "book") {
+		db = db.Preload("Book").Preload("Book.Book")
 	}
 	if stringsContains(o.Preload, "posts") {
 		db = db.Preload("Posts", func(db *gorm.DB) *gorm.DB {
@@ -155,6 +160,11 @@ func (o *GetBoardThreadsOptions) Filter(db *gorm.DB) *gorm.DB {
 
 	if o.UserID != nil {
 		db = db.Where("board_threads.user_id = ?", *o.UserID)
+	}
+
+	if o.BookID != nil {
+		db = db.Joins("JOIN board_thread_books ON board_thread_books.thread_id = board_threads.id AND board_thread_books.deleted_at IS NULL").
+			Where("board_thread_books.book_id = ?", *o.BookID)
 	}
 
 	if o.OfferingRide != nil {
@@ -244,7 +254,7 @@ func (o *GetBoardThreadByIDOptions) Preloader(db *gorm.DB) *gorm.DB {
 	if o.Preload == nil {
 		db = db.Preload("User").Preload("RideInformation").Preload("Posts", func(db *gorm.DB) *gorm.DB {
 			return db.Order("board_posts.created_at asc")
-		}).Preload("Posts.User").Preload("Poll").Preload("Poll.Options", preloadPollOptions)
+		}).Preload("Posts.User").Preload("Poll").Preload("Poll.Options", preloadPollOptions).Preload("Book").Preload("Book.Book")
 		return db
 	}
 	if stringsContains(o.Preload, "user") {
@@ -255,6 +265,9 @@ func (o *GetBoardThreadByIDOptions) Preloader(db *gorm.DB) *gorm.DB {
 	}
 	if stringsContains(o.Preload, "poll") {
 		db = db.Preload("Poll").Preload("Poll.Options", preloadPollOptions)
+	}
+	if stringsContains(o.Preload, "book") {
+		db = db.Preload("Book").Preload("Book.Book")
 	}
 	if stringsContains(o.Preload, "posts") {
 		db = db.Preload("Posts", func(db *gorm.DB) *gorm.DB {
@@ -303,7 +316,7 @@ func (m *BoardThreadModel) DoesThreadExist(id uint) (bool, error) {
 	return count > 0, err
 }
 
-func (m *BoardThreadModel) CreateThread(t *BoardThread, body string, ride *BoardRideInformation, poll *BoardPoll) error {
+func (m *BoardThreadModel) CreateThread(t *BoardThread, body string, ride *BoardRideInformation, poll *BoardPoll, book *BoardThreadBook) error {
 	tx := m.DB.Begin()
 	if err := tx.Error; err != nil {
 		return err
@@ -351,13 +364,22 @@ func (m *BoardThreadModel) CreateThread(t *BoardThread, body string, ride *Board
 		}
 	}
 
+	if book != nil {
+		book.ThreadID = t.ID
+		if err := tx.Create(book).Error; err != nil {
+			tx.Rollback()
+			return err
+		}
+	}
+
 	if err := tx.Commit().Error; err != nil {
 		return err
 	}
 
 	t.Posts = []*BoardPost{op}
 	t.Body = body
-	return m.DB.Preload("User").Preload("RideInformation").Preload("Poll").Preload("Poll.Options", preloadPollOptions).First(t, t.ID).Error
+	return m.DB.Preload("User").Preload("RideInformation").Preload("Poll").Preload("Poll.Options", preloadPollOptions).
+		Preload("Book").Preload("Book.Book").First(t, t.ID).Error
 }
 
 func (m *BoardThreadModel) UpdateThread(t *BoardThread) error {
@@ -384,6 +406,10 @@ func (m *BoardThreadModel) DeleteThread(t *BoardThread) error {
 		tx.Rollback()
 		return err
 	}
+	if err := tx.Where("thread_id = ?", t.ID).Delete(&BoardThreadBook{}).Error; err != nil {
+		tx.Rollback()
+		return err
+	}
 	pollIDs := tx.Model(&BoardPoll{}).Select("id").Where("thread_id = ?", t.ID).QueryExpr()
 	if err := tx.Where("poll_id IN (?)", pollIDs).Delete(&BoardPollVote{}).Error; err != nil {
 		tx.Rollback()
@@ -400,6 +426,28 @@ func (m *BoardThreadModel) DeleteThread(t *BoardThread) error {
 	if err := tx.Delete(t).Error; err != nil {
 		tx.Rollback()
 		return err
+	}
+	return tx.Commit().Error
+}
+
+// SetThreadBook attaches, replaces, or (nil) removes a thread's book
+func (m *BoardThreadModel) SetThreadBook(threadID uint, book *BoardThreadBook) error {
+	tx := m.DB.Begin()
+	if err := tx.Error; err != nil {
+		return err
+	}
+	// hard delete so the unique thread_id index allows a replacement
+	if err := tx.Unscoped().Where("thread_id = ?", threadID).Delete(&BoardThreadBook{}).Error; err != nil {
+		tx.Rollback()
+		return err
+	}
+	if book != nil {
+		book.ID = 0
+		book.ThreadID = threadID
+		if err := tx.Create(book).Error; err != nil {
+			tx.Rollback()
+			return err
+		}
 	}
 	return tx.Commit().Error
 }

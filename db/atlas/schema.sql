@@ -132,13 +132,29 @@ CREATE TABLE `board_threads` (
   `resolved` bool NULL,
   `starts_at` datetime NULL,
   `ends_at` datetime NULL,
+  `intent` varchar(16) NULL,
   `last_active` datetime NOT NULL,
   `reply_count` int NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   INDEX `idx_board_threads_deleted_at` (`deleted_at`),
+  INDEX `index_board_threads_on_intent` (`intent`),
   INDEX `index_board_threads_on_last_active` (`last_active`),
   INDEX `index_board_threads_on_type` (`type`),
   INDEX `index_board_threads_on_user_id` (`user_id`)
+) CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- Create "board_thread_books" table
+CREATE TABLE `board_thread_books` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `created_at` datetime NULL,
+  `updated_at` datetime NULL,
+  `deleted_at` datetime NULL,
+  `thread_id` int unsigned NOT NULL,
+  `book_id` int unsigned NOT NULL,
+  `condition` varchar(16) NULL,
+  PRIMARY KEY (`id`),
+  INDEX `idx_board_thread_books_deleted_at` (`deleted_at`),
+  INDEX `index_board_thread_books_on_book_id` (`book_id`),
+  UNIQUE INDEX `index_board_thread_books_on_thread_id` (`thread_id`)
 ) CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci;
 -- Create "books" table
 CREATE TABLE `books` (

@@ -83,6 +83,23 @@ func (client *RedisClient) Del(ctx context.Context, keys ...string) error {
 	return client.rdb.Del(ctx, keys...).Err()
 }
 
+// IncrWithExpiration increments key, setting ttl when the key is new
+func (client *RedisClient) IncrWithExpiration(ctx context.Context, key string, ttl time.Duration) (int64, error) {
+	if client == nil {
+		return 0, ErrRedisClientNotConfigured
+	}
+	n, err := client.rdb.Incr(ctx, key).Result()
+	if err != nil {
+		return 0, err
+	}
+	if n == 1 {
+		if err := client.rdb.Expire(ctx, key, ttl).Err(); err != nil {
+			return n, err
+		}
+	}
+	return n, nil
+}
+
 // Wrappers for sets
 func (client *RedisClient) SAdd(ctx context.Context, key string, members ...interface{}) error {
 	if client == nil {
@@ -144,4 +161,16 @@ func GetCourseSchedulerStateKey(userID uint) string {
 
 func GetCourseTermCatalogKey(strm int, withDescription bool, version int64) string {
 	return "courses:term2:" + strconv.Itoa(strm) + ":desc=" + strconv.FormatBool(withDescription) + ":v" + strconv.FormatInt(version, 10)
+}
+
+func GetBoardBookQueryKey(query string, limit int) string {
+	return "board:books:q:" + strconv.Itoa(limit) + ":" + query
+}
+
+func GetBoardBookISBNKey(isbn string) string {
+	return "board:books:isbn:" + isbn
+}
+
+func GetBoardBookRateKey(userID uint, window string) string {
+	return "board:books:rate:" + strconv.FormatUint(uint64(userID), 10) + ":" + window
 }

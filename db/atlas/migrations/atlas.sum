@@ -1,4 +1,4 @@
-h1:7m9Q5v1vvsGojwsVhkurAnhOqKCT9Gq3OEd0p+VqWP4=
+h1:kSL2rCZTRH59t1AYyijuzhjkqJUQK+ey4S+UufqP9b4=
 20261007235756_baseline.up.sql h1:Kmw4SweP0Aq6KlzT+VIDWQbg6ciJQrA4FhwGY6M1PZ0=
 20261026053754_create_moderator_tasks.up.sql h1:8w76fayR9zvi+VurrNkuh5mqEaKUdKceqM/HFT8G63c=
 20261028030000_add_pronoun_override_to_users.up.sql h1:R4Sw2PDHXSCPMU+V2anl+V+21unwpTopVtgWjtc7rEw=
@@ -8,3 +8,4 @@ h1:7m9Q5v1vvsGojwsVhkurAnhOqKCT9Gq3OEd0p+VqWP4=
 20261120020222_add_photo_hidden_to_users.up.sql h1:IxOd8HEifNTSF9+wrTnfQ0fbER0MZ+hRIvL0l9cZWIk=
 20261120220139_add_board_polls.up.sql h1:EIMAgH2QxesKSuoeAk4qKFi6eaA5/j2F0SNVDZ7h1vI=
 20261125194804_courses.up.sql h1:9lYsweezKNkVRXMAMVR5hefoFPXxTQZMAiXn0v0lfkI=
+20261228203941_board_exchange_books.up.sql h1:Oo2MeDrw1PblvtSHqjYC7kVVKW7vzRHomBDxKpTsiVk=

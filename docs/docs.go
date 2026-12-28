@@ -1678,6 +1678,50 @@ const docTemplate = `{
                 }
             }
         },
+        "/board/books": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Title or ISBN. Saved books come first, then Google Books; Google lookups are rate limited per user",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "board"
+                ],
+                "summary": "Search books to attach to an exchange",
+                "operationId": "searchBoardBooks",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Title or ISBN",
+                        "name": "q",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Max results (default 8, max 20)",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/models.Book"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/board/replies/{replyID}": {
             "delete": {
                 "security": [
@@ -1878,6 +1922,12 @@ const docTemplate = `{
                         "type": "integer",
                         "description": "Filter by author",
                         "name": "userID",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Filter exchanges by attached book",
+                        "name": "bookID",
                         "in": "query"
                     }
                 ],
@@ -11100,8 +11150,22 @@ const docTemplate = `{
                 "body": {
                     "type": "string"
                 },
+                "book": {
+                    "$ref": "#/definitions/board.ThreadBookParams"
+                },
                 "endsAt": {
                     "type": "string"
+                },
+                "intent": {
+                    "description": "Required for exchanges",
+                    "type": "string",
+                    "enum": [
+                        "selling",
+                        "looking",
+                        "trading",
+                        "lost",
+                        "found"
+                    ]
                 },
                 "poll": {
                     "$ref": "#/definitions/board.createThreadPollParams"
@@ -11126,6 +11190,29 @@ const docTemplate = `{
                 }
             }
         },
+        "board.ThreadBookParams": {
+            "type": "object",
+            "required": [
+                "isbn"
+            ],
+            "properties": {
+                "condition": {
+                    "type": "string",
+                    "enum": [
+                        "",
+                        "POOR",
+                        "FAIR",
+                        "GOOD",
+                        "VERY_GOOD",
+                        "LIKE_NEW",
+                        "NEW"
+                    ]
+                },
+                "isbn": {
+                    "type": "string"
+                }
+            }
+        },
         "board.UpdateReplyParams": {
             "type": "object",
             "properties": {
@@ -11140,8 +11227,24 @@ const docTemplate = `{
                 "body": {
                     "type": "string"
                 },
+                "book": {
+                    "$ref": "#/definitions/board.ThreadBookParams"
+                },
                 "endsAt": {
                     "type": "string"
+                },
+                "intent": {
+                    "type": "string",
+                    "enum": [
+                        "selling",
+                        "looking",
+                        "trading",
+                        "lost",
+                        "found"
+                    ]
+                },
+                "removeBook": {
+                    "type": "boolean"
                 },
                 "repliesEnabled": {
                     "type": "boolean"
@@ -13360,6 +13463,9 @@ const docTemplate = `{
                     "description": "hydrated from OP for API convenience",
                     "type": "string"
                 },
+                "book": {
+                    "$ref": "#/definitions/models.BoardThreadBook"
+                },
                 "createdAt": {
                     "type": "string"
                 },
@@ -13371,6 +13477,17 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "integer"
+                },
+                "intent": {
+                    "description": "Exchanges only",
+                    "type": "string",
+                    "enum": [
+                        "selling",
+                        "looking",
+                        "trading",
+                        "lost",
+                        "found"
+                    ]
                 },
                 "lastActive": {
                     "type": "string"
@@ -13410,6 +13527,36 @@ const docTemplate = `{
                     "$ref": "#/definitions/models.User"
                 },
                 "userID": {
+                    "type": "integer"
+                }
+            }
+        },
+        "models.BoardThreadBook": {
+            "type": "object",
+            "properties": {
+                "book": {
+                    "$ref": "#/definitions/models.Book"
+                },
+                "bookID": {
+                    "type": "integer"
+                },
+                "condition": {
+                    "description": "Empty when the poster did not say",
+                    "type": "string",
+                    "enum": [
+                        "",
+                        "POOR",
+                        "FAIR",
+                        "GOOD",
+                        "VERY_GOOD",
+                        "LIKE_NEW",
+                        "NEW"
+                    ]
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "threadID": {
                     "type": "integer"
                 }
             }

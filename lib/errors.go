@@ -214,6 +214,13 @@ var (
 	ErrorBoardPollNotFound            = NewAPIErrorWithHTTP(2421, http.StatusNotFound, "board poll cannot be found")
 	ErrorBoardPollClosed              = NewAPIErrorWithHTTP(2422, http.StatusForbidden, "poll is closed")
 	ErrorBoardInvalidPollOption       = NewAPIError(2423, "option does not belong to this poll")
+	ErrorBoardIntentRequired          = NewAPIError(2424, "exchanges need selling, looking, or trading; lost and found needs lost or found")
+	ErrorBoardIntentNotAllowed        = NewAPIError(2425, "only exchanges and lost and found posts can have an intent")
+	ErrorBoardBookNotAllowed          = NewAPIError(2426, "only exchanges can have a book")
+	ErrorBoardInvalidBook             = NewAPIError(2427, "book needs a valid ISBN and condition")
+	ErrorBoardBookNotFound            = NewAPIErrorWithHTTP(2428, http.StatusNotFound, "no book found for that ISBN")
+	ErrorBoardBookSearchRateLimited   = NewAPIErrorWithHTTP(2429, http.StatusTooManyRequests, "too many book searches, try again soon")
+	ErrorBoardBookSearchUnavailable   = NewAPIErrorWithHTTP(2430, http.StatusBadGateway, "book search is unavailable right now")
 
 	// user photo flags
 	ErrorUserPhotoNotFound      = NewAPIErrorWithHTTP(2416, http.StatusNotFound, "user has no profile photo")

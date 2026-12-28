@@ -163,7 +163,18 @@ definitions:
     properties:
       body:
         type: string
+      book:
+        $ref: '#/definitions/board.ThreadBookParams'
       endsAt:
+        type: string
+      intent:
+        description: Required for exchanges
+        enum:
+        - selling
+        - looking
+        - trading
+        - lost
+        - found
         type: string
       poll:
         $ref: '#/definitions/board.createThreadPollParams'
@@ -184,6 +195,23 @@ definitions:
     - title
     - type
     type: object
+  board.ThreadBookParams:
+    properties:
+      condition:
+        enum:
+        - ""
+        - POOR
+        - FAIR
+        - GOOD
+        - VERY_GOOD
+        - LIKE_NEW
+        - NEW
+        type: string
+      isbn:
+        type: string
+    required:
+    - isbn
+    type: object
   board.UpdateReplyParams:
     properties:
       content:
@@ -193,8 +221,20 @@ definitions:
     properties:
       body:
         type: string
+      book:
+        $ref: '#/definitions/board.ThreadBookParams'
       endsAt:
         type: string
+      intent:
+        enum:
+        - selling
+        - looking
+        - trading
+        - lost
+        - found
+        type: string
+      removeBook:
+        type: boolean
       repliesEnabled:
         type: boolean
       resolved:
@@ -1690,6 +1730,8 @@ definitions:
       body:
         description: hydrated from OP for API convenience
         type: string
+      book:
+        $ref: '#/definitions/models.BoardThreadBook'
       createdAt:
         type: string
       endsAt:
@@ -1698,6 +1740,15 @@ definitions:
         type: string
       id:
         type: integer
+      intent:
+        description: Exchanges only
+        enum:
+        - selling
+        - looking
+        - trading
+        - lost
+        - found
+        type: string
       lastActive:
         type: string
       poll:
@@ -1724,6 +1775,28 @@ definitions:
       user:
         $ref: '#/definitions/models.User'
       userID:
+        type: integer
+    type: object
+  models.BoardThreadBook:
+    properties:
+      book:
+        $ref: '#/definitions/models.Book'
+      bookID:
+        type: integer
+      condition:
+        description: Empty when the poster did not say
+        enum:
+        - ""
+        - POOR
+        - FAIR
+        - GOOD
+        - VERY_GOOD
+        - LIKE_NEW
+        - NEW
+        type: string
+      id:
+        type: integer
+      threadID:
         type: integer
     type: object
   models.Book:
@@ -4728,6 +4801,35 @@ paths:
       summary: Set homepage banner
       tags:
       - banner
+  /board/books:
+    get:
+      description: Title or ISBN. Saved books come first, then Google Books; Google
+        lookups are rate limited per user
+      operationId: searchBoardBooks
+      parameters:
+      - description: Title or ISBN
+        in: query
+        name: q
+        required: true
+        type: string
+      - description: Max results (default 8, max 20)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.Book'
+            type: array
+      security:
+      - Bearer: []
+      summary: Search books to attach to an exchange
+      tags:
+      - board
   /board/replies/{replyID}:
     delete:
       operationId: deleteBoardReply
@@ -4851,6 +4953,10 @@ paths:
       - description: Filter by author
         in: query
         name: userID
+        type: integer
+      - description: Filter exchanges by attached book
+        in: query
+        name: bookID
         type: integer
       produces:
       - application/json
