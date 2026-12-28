@@ -25,6 +25,7 @@ import (
 // @Param resolved query bool false "Filter by resolved"
 // @Param offeringRide query bool false "Filter rides by offeringRide"
 // @Param userID query int false "Filter by author"
+// @Param bookID query int false "Filter exchanges by attached book"
 // @Success 200 {array} models.BoardThread
 // @Security Bearer
 // @Router /board/threads [get]
@@ -117,6 +118,9 @@ type CreateThreadParams struct {
 	EndsAt         *time.Time              `json:"endsAt"`
 	Ride           *createThreadRideParams `json:"ride"`
 	Poll           *createThreadPollParams `json:"poll"`
+	// Required for exchanges
+	Intent *string           `json:"intent" enums:"selling,looking,trading,lost,found"`
+	Book   *ThreadBookParams `json:"book"`
 }
 
 // CreateThread godoc
@@ -161,6 +165,30 @@ func (t *Controller) CreateThread(c *gin.Context) {
 		}
 	}
 
+	isExchange := params.Type == models.BoardThreadTypeExchange
+	if models.BoardTypeHasIntent(params.Type) {
+		if params.Intent == nil || !models.IsValidBoardIntent(params.Type, *params.Intent) {
+			t.RespondAPIError(c, lib.ErrorBoardIntentRequired)
+			return
+		}
+	} else if params.Intent != nil {
+		t.RespondAPIError(c, lib.ErrorBoardIntentNotAllowed)
+		return
+	}
+
+	var book *models.BoardThreadBook
+	if params.Book != nil {
+		if !isExchange {
+			t.RespondAPIError(c, lib.ErrorBoardBookNotAllowed)
+			return
+		}
+		var err error
+		if book, err = t.resolveThreadBook(c, userID, params.Book); err != nil {
+			t.RespondError(c, err)
+			return
+		}
+	}
+
 	user := new(models.User)
 	if err := t.userModel.GetUserByID(userID, user); err != nil {
 		if gorm.IsRecordNotFoundError(err) {
@@ -185,6 +213,7 @@ func (t *Controller) CreateThread(c *gin.Context) {
 		Resolved:       params.Resolved,
 		StartsAt:       params.StartsAt,
 		EndsAt:         params.EndsAt,
+		Intent:         params.Intent,
 		LastActive:     time.Now(),
 	}
 
@@ -202,7 +231,7 @@ func (t *Controller) CreateThread(c *gin.Context) {
 		}
 	}
 
-	if err := t.threadModel.CreateThread(thread, params.Body, ride, poll); err != nil {
+	if err := t.threadModel.CreateThread(thread, params.Body, ride, poll, book); err != nil {
 		t.RespondError(c, err)
 		return
 	}
@@ -219,6 +248,9 @@ type UpdateThreadParams struct {
 	EndsAt         *time.Time              `json:"endsAt"`
 	Type           *string                 `json:"type"`
 	Ride           *createThreadRideParams `json:"ride"`
+	Intent         *string                 `json:"intent" enums:"selling,looking,trading,lost,found"`
+	Book           *ThreadBookParams       `json:"book"`
+	RemoveBook     *bool                   `json:"removeBook"`
 }
 
 // UpdateThread godoc
@@ -254,7 +286,7 @@ func (t *Controller) UpdateThread(c *gin.Context) {
 
 	var thread models.BoardThread
 	if err := t.threadModel.GetThreadByID(threadID, &thread, &models.GetBoardThreadByIDOptions{
-		Preload: []string{"user", "ride", "posts"},
+		Preload: []string{"user", "ride", "posts", "book"},
 	}); err != nil {
 		t.RespondError(c, err)
 		return
@@ -283,6 +315,36 @@ func (t *Controller) UpdateThread(c *gin.Context) {
 	if thread.StartsAt != nil && thread.EndsAt != nil && thread.StartsAt.After(*thread.EndsAt) {
 		t.RespondAPIError(c, lib.ErrorBoardInvalidDates)
 		return
+	}
+
+	isExchange := thread.Type == models.BoardThreadTypeExchange
+	if params.Intent != nil {
+		if !models.BoardTypeHasIntent(thread.Type) {
+			t.RespondAPIError(c, lib.ErrorBoardIntentNotAllowed)
+			return
+		}
+		if !models.IsValidBoardIntent(thread.Type, *params.Intent) {
+			t.RespondAPIError(c, lib.ErrorBoardIntentRequired)
+			return
+		}
+		thread.Intent = params.Intent
+	}
+
+	bookChanged := false
+	var book *models.BoardThreadBook
+	if params.Book != nil || (params.RemoveBook != nil && *params.RemoveBook) {
+		if !isExchange {
+			t.RespondAPIError(c, lib.ErrorBoardBookNotAllowed)
+			return
+		}
+		bookChanged = true
+		if params.Book != nil {
+			var err error
+			if book, err = t.resolveThreadBook(c, userID, params.Book); err != nil {
+				t.RespondError(c, err)
+				return
+			}
+		}
 	}
 
 	if err := t.threadModel.UpdateThread(&thread); err != nil {
@@ -317,7 +379,14 @@ func (t *Controller) UpdateThread(c *gin.Context) {
 		}
 	}
 
-	_ = userID // used via canMutate
+	if bookChanged {
+		if err := t.threadModel.SetThreadBook(thread.ID, book); err != nil {
+			t.RespondError(c, err)
+			return
+		}
+		thread.Book = book
+	}
+
 	sanitizeThread(c, &thread)
 	t.RespondOK(c, thread)
 }

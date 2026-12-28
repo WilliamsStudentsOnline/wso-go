@@ -45,6 +45,7 @@ func AutoMigrateModels(db *gorm.DB) error {
 		&models.BoardPoll{},
 		&models.BoardPollOption{},
 		&models.BoardPollVote{},
+		&models.BoardThreadBook{},
 		&models.CourseCanonical{},
 		&models.CourseListing{},
 		&models.CourseInSemester{},

@@ -16,6 +16,7 @@ func SetupRouter(r gin.IRouter, db *gorm.DB, cfg *config.Config, log *zap.Sugare
 
 	r.GET("/threads", c.ListThreads)
 	r.GET("/threads/:threadID", c.GetThread)
+	writer.GET("/books", c.SearchBooks)
 	writer.POST("/threads", c.CreateThread)
 	writer.PATCH("/threads/:threadID", c.UpdateThread)
 	writer.DELETE("/threads/:threadID", c.DeleteThread)

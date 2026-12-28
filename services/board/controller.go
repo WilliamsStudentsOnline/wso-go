@@ -3,6 +3,7 @@ package board
 import (
 	"github.com/WilliamsStudentsOnline/wso-go/config"
 	"github.com/WilliamsStudentsOnline/wso-go/lib/auth"
+	"github.com/WilliamsStudentsOnline/wso-go/lib/redis_util"
 	"github.com/WilliamsStudentsOnline/wso-go/models"
 	"github.com/WilliamsStudentsOnline/wso-go/sanitize"
 	"github.com/WilliamsStudentsOnline/wso-go/services"
@@ -18,11 +19,31 @@ type Controller struct {
 	pollModel          *models.BoardPollModel
 	userModel          *models.UserModel
 	moderatorTaskModel *models.ModeratorTaskModel
+	bookModel          *models.BookModel
+	books              bookSource
+	cache              *redis_util.Lazy
 }
 
 func NewController(db *gorm.DB, cfg *config.Config, log *zap.SugaredLogger) *Controller {
+	var books bookSource
+	apiKey := ""
+	if cfg != nil && cfg.Secrets != nil {
+		apiKey = cfg.Secrets.GoogleBooksAPIKey
+	}
+	if g, err := newBookSource(apiKey); err != nil {
+		log.Warnw("google books unavailable", "err", err)
+	} else {
+		books = g
+	}
+	redisAddr := ""
+	if cfg != nil {
+		redisAddr = cfg.RedisAddr
+	}
 	return &Controller{
 		BaseController:     services.BaseController{Log: log},
+		bookModel:          models.NewBookModel(db, log),
+		books:              books,
+		cache:              redis_util.NewLazy(redisAddr, redis_util.BoardDatabaseID),
 		threadModel:        models.NewBoardThreadModel(db, log),
 		postModel:          models.NewBoardPostModel(db, log),
 		pollModel:          models.NewBoardPollModel(db, log),
