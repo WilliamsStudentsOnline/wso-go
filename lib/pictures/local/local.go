@@ -19,6 +19,7 @@ const (
 	dirUserThumb        = "user/thumb"
 	dirUserLarge        = "user/large"
 	dirDormtrakDormroom = "dormtrak/dormroom"
+	dirBoard            = "board"
 	maxDormtrakPhotos   = 10
 )
 
@@ -30,6 +31,7 @@ Telos Structure:
 /user/large/unixid.jpg
 /user/thumb/unixid.jpg
 /dormtrak/dormroom/dorm_room_id/n.jpg
+/board/image_id.jpg
 /ephmatch/unixid.jpg
 */
 
@@ -57,7 +59,7 @@ func NewBackend(path string, log *zap.SugaredLogger) (*Backend, error) {
 	}
 
 	// Warn if these sub directories don't exist
-	requiredDirs := []string{dirUserThumb, dirUserLarge, dirDormtrakDormroom}
+	requiredDirs := []string{dirUserThumb, dirUserLarge, dirDormtrakDormroom, dirBoard}
 	for _, dir := range requiredDirs {
 		fullPath := filepath.Join(absPath, dir)
 		if _, statErr := os.Stat(fullPath); os.IsNotExist(statErr) {
@@ -237,6 +239,38 @@ func (b *Backend) ListDormRoom(dormRoomID uint) ([]string, error) {
 	}
 
 	return pics, nil
+}
+
+func (b *Backend) boardImagePath(imageID uint) string {
+	return filepath.Join(b.path, dirBoard, strconv.FormatUint(uint64(imageID), 10)+".jpg")
+}
+
+func (b *Backend) SaveBoardImage(imageID uint, img image.Image) (err error) {
+	path := b.boardImagePath(imageID)
+
+	file, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			file.Close()
+			os.Remove(path)
+		}
+	}()
+
+	if err = jpeg.Encode(file, img, &jpeg.Options{Quality: 80}); err != nil {
+		return err
+	}
+	return file.Close()
+}
+
+func (b *Backend) DeleteBoardImage(imageID uint) error {
+	err := os.Remove(b.boardImagePath(imageID))
+	if os.IsNotExist(err) {
+		return nil
+	}
+	return err
 }
 
 func (b *Backend) OpenPicture(relPath string) (*os.File, error) {

@@ -1,6 +1,9 @@
 package local_test
 
 import (
+	"image"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/WilliamsStudentsOnline/wso-go/lib/pictures/local"
@@ -44,4 +47,27 @@ func TestUserPhoto(t *testing.T) {
 	if assert.NoError(err) {
 		assert.True(exists)
 	}
+}
+
+func TestBoardImage(t *testing.T) {
+	assert := testify.New(t)
+	dir := t.TempDir()
+	backend, err := local.NewBackend(dir, zaptest.NewLogger(t).Sugar())
+	assert.NoError(err)
+
+	assert.NoError(backend.SaveBoardImage(7, test_utils.CreateTestImage(10, 10)))
+	f, err := backend.OpenPicture("board/7.jpg")
+	if assert.NoError(err) {
+		assert.NoError(f.Close())
+	}
+
+	assert.Error(backend.SaveBoardImage(8, image.NewRGBA(image.Rect(0, 0, 1<<16, 1))))
+	entries, err := os.ReadDir(filepath.Join(dir, "board"))
+	assert.NoError(err)
+	assert.Len(entries, 1)
+
+	assert.NoError(backend.DeleteBoardImage(7))
+	assert.NoError(backend.DeleteBoardImage(7))
+	_, err = backend.OpenPicture("board/7.jpg")
+	assert.True(os.IsNotExist(err))
 }

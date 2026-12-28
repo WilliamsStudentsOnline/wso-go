@@ -1,6 +1,7 @@
 package pictures
 
 import (
+	"errors"
 	"image"
 	"os"
 )
@@ -33,6 +34,14 @@ func (*pictureBackendDummy) SaveDormRoom(dormRoomID uint, reviewID uint, img ima
 
 func (*pictureBackendDummy) ListDormRoom(dormRoomID uint) ([]string, error) {
 	return []string{}, nil
+}
+
+func (*pictureBackendDummy) SaveBoardImage(imageID uint, img image.Image) error {
+	return errors.New("no picture backend configured")
+}
+
+func (*pictureBackendDummy) DeleteBoardImage(imageID uint) error {
+	return nil
 }
 
 func (*pictureBackendDummy) OpenPicture(relPath string) (*os.File, error) {
