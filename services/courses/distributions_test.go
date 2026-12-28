@@ -27,3 +27,14 @@ func TestMyDistributions(t *testing.T) {
 	assert.Equal(3, d.Needed.Div1)
 	assert.Equal(2, d.Needed.WS)
 }
+
+func TestMyDistributionsSkipBookmarks(t *testing.T) {
+	assert, env, _ := seedMine(t)
+	code, body := send(t, env, http.MethodPost, "/mine", AddMyCourseRequest{CrseID: "100136"})
+	require.Equal(t, http.StatusCreated, code, string(body))
+	code, body = send(t, env, http.MethodGet, "/mine/distributions", nil)
+	require.Equal(t, http.StatusOK, code, string(body))
+	var d DistributionsResponse
+	data(t, assert, body, &d)
+	assert.Equal(PlanDistributions{}, d.WithPlanned)
+}

@@ -4898,7 +4898,7 @@ const docTemplate = `{
                         "Bearer": []
                     }
                 ],
-                "description": "Distribution progress over your courses (earned + planned)",
+                "description": "Distribution progress over your term courses (earned + planned); bookmarks don't count",
                 "produces": [
                     "application/json"
                 ],

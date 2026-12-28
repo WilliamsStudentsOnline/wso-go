@@ -28,7 +28,7 @@ var distributionsNeeded = PlanDistributions{Div1: 3, Div2: 3, Div3: 3, WS: 2, QF
 
 // GetMyDistributions godoc
 // @Summary Your distribution requirements
-// @Description Distribution progress over your courses (earned + planned)
+// @Description Distribution progress over your term courses (earned + planned); bookmarks don't count
 // @ID getMyDistributions
 // @Tags courses
 // @Produce json
@@ -44,25 +44,23 @@ func (t *Controller) GetMyDistributions(c *gin.Context) {
 	}
 	started := models.StartedStrm(t.now())
 	var earned, all []entryCounts
-	// each course once (term entries first)
+	// each course once; bookmarks don't count since their listing isn't chosen
 	inAll, inEarned := map[uint]bool{}, map[uint]bool{}
-	for _, bookmarks := range []bool{false, true} {
-		for _, uc := range entries {
-			if (uc.CourseInSemester == nil) != bookmarks {
-				continue
-			}
-			dc, ok := distributionCourse(uc)
-			if !ok {
-				continue
-			}
-			if !inAll[uc.CourseCanonicalID] {
-				inAll[uc.CourseCanonicalID] = true
-				all = append(all, dc)
-			}
-			if !bookmarks && uc.CourseInSemester.Strm <= started && !inEarned[uc.CourseCanonicalID] {
-				inEarned[uc.CourseCanonicalID] = true
-				earned = append(earned, dc)
-			}
+	for _, uc := range entries {
+		if uc.CourseInSemester == nil {
+			continue
+		}
+		dc, ok := distributionCourse(uc)
+		if !ok {
+			continue
+		}
+		if !inAll[uc.CourseCanonicalID] {
+			inAll[uc.CourseCanonicalID] = true
+			all = append(all, dc)
+		}
+		if uc.CourseInSemester.Strm <= started && !inEarned[uc.CourseCanonicalID] {
+			inEarned[uc.CourseCanonicalID] = true
+			earned = append(earned, dc)
 		}
 	}
 	t.RespondOK(c, DistributionsResponse{
