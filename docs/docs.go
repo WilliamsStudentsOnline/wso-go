@@ -5023,6 +5023,94 @@ const docTemplate = `{
                 }
             }
         },
+        "/courses/mine/scheduler": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Saved state of the classic Course Scheduler (added courses and view options)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "summary": "Get your classic scheduler state",
+                "operationId": "getSchedulerState",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/courses.SchedulerStateResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "2840: saved schedules are unavailable right now",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Replaces the saved state of the classic Course Scheduler",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "courses"
+                ],
+                "summary": "Save your classic scheduler state",
+                "operationId": "putSchedulerState",
+                "parameters": [
+                    {
+                        "description": "Scheduler state",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/courses.SchedulerStateRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/courses.SchedulerStateResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "1100: could not parse malformed request data; 1101: request data validation failed",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "413": {
+                        "description": "2841: saved schedule is too large",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    },
+                    "503": {
+                        "description": "2840: saved schedules are unavailable right now",
+                        "schema": {
+                            "$ref": "#/definitions/services.BaseErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/courses/mine/transcript": {
             "put": {
                 "security": [
@@ -12265,6 +12353,29 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "title": {
+                    "type": "string"
+                }
+            }
+        },
+        "courses.SchedulerStateRequest": {
+            "type": "object",
+            "required": [
+                "state"
+            ],
+            "properties": {
+                "state": {
+                    "type": "object"
+                }
+            }
+        },
+        "courses.SchedulerStateResponse": {
+            "type": "object",
+            "properties": {
+                "state": {
+                    "description": "absent until first save",
+                    "type": "object"
+                },
+                "updatedAt": {
                     "type": "string"
                 }
             }
