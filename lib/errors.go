@@ -236,4 +236,6 @@ var (
 	ErrorTranscriptUnreadable = NewAPIErrorWithHTTP(2820, http.StatusBadRequest, "couldn't read that PDF: upload a one-page Williams academic progress report or internal transcript")
 	ErrorReviewTermNotStarted = NewAPIErrorWithHTTP(2830, http.StatusBadRequest, "courses can be reviewed once their term has started")
 	ErrorReviewOtherCourse    = NewAPIErrorWithHTTP(2831, http.StatusBadRequest, "a review can only be linked to a section of its own course")
+	ErrorSchedulerUnavailable = NewAPIErrorWithHTTP(2840, http.StatusServiceUnavailable, "saved schedules are unavailable right now")
+	ErrorSchedulerTooLarge    = NewAPIErrorWithHTTP(2841, http.StatusRequestEntityTooLarge, "saved schedule is too large")
 )

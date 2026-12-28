@@ -48,4 +48,6 @@ func SetupRouter(r gin.IRouter, db *gorm.DB, cfg *config.Config, log *zap.Sugare
 	r.POST("/mine/reviews/:surveyID/link", writeSelf, c.LinkMyReview)
 	r.POST("/mine/transcript/preview", writeSelf, c.PreviewTranscript)
 	r.PUT("/mine/transcript", writeSelf, c.ImportTranscript)
+	r.GET("/mine/scheduler", c.GetSchedulerState)
+	r.PUT("/mine/scheduler", writeSelf, c.PutSchedulerState)
 }

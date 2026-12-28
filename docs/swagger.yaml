@@ -1000,6 +1000,21 @@ definitions:
       title:
         type: string
     type: object
+  courses.SchedulerStateRequest:
+    properties:
+      state:
+        type: object
+    required:
+    - state
+    type: object
+  courses.SchedulerStateResponse:
+    properties:
+      state:
+        description: absent until first save
+        type: object
+      updatedAt:
+        type: string
+    type: object
   courses.SectionResponse:
     properties:
       classNbr:
@@ -7009,6 +7024,64 @@ paths:
       security:
       - Bearer: []
       summary: Link your review to section
+      tags:
+      - courses
+  /courses/mine/scheduler:
+    get:
+      description: Saved state of the classic Course Scheduler (added courses and
+        view options)
+      operationId: getSchedulerState
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/courses.SchedulerStateResponse'
+        "503":
+          description: '2840: saved schedules are unavailable right now'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: Get your classic scheduler state
+      tags:
+      - courses
+    put:
+      consumes:
+      - application/json
+      description: Replaces the saved state of the classic Course Scheduler
+      operationId: putSchedulerState
+      parameters:
+      - description: Scheduler state
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/courses.SchedulerStateRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/courses.SchedulerStateResponse'
+        "400":
+          description: '1100: could not parse malformed request data; 1101: request
+            data validation failed'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "413":
+          description: '2841: saved schedule is too large'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+        "503":
+          description: '2840: saved schedules are unavailable right now'
+          schema:
+            $ref: '#/definitions/services.BaseErrorResponse'
+      security:
+      - Bearer: []
+      summary: Save your classic scheduler state
       tags:
       - courses
   /courses/mine/transcript:
